@@ -97,6 +97,61 @@ form textarea{min-height:90px;resize:vertical}
 .sheet .w2{grid-column:span 2}.sheet .w4{grid-column:1/-1}
 @media(max-width:600px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet .w2{grid-column:1/-1}}
 details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
+.helpbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.ov{position:fixed;inset:0;background:#0009;z-index:50;display:none;padding:2vh max(2vw,8px)}
+.ov.open{display:block}
+.ovp{max-width:920px;height:96vh;margin:0 auto;background:var(--paper);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+.ovh{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--bg)}
+.ovh h2{margin:0}
+.x{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:24px;cursor:pointer}
+.gbody,.rbody{overflow:auto;padding:16px 20px 32px;flex:1}
+.gbody h3,.rs h3{font:700 22px/1.25 "Maplestory",sans-serif;margin:8px 0}
+.gsteps{display:flex;flex-wrap:wrap;gap:4px;list-style:none;padding:0;margin:0 0 12px;font-size:13px}
+.gsteps li{padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
+.gsteps li.on{background:var(--red);border-color:var(--red);color:#fff}.gsteps li.done{background:light-dark(#e6d6ad,#3a2e20);color:var(--ink)}
+.gq{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 12px}
+.gq legend{font-weight:700;padding:0 6px}
+.opt{display:flex;gap:8px;align-items:center;padding:8px 6px;border-radius:8px;cursor:pointer;min-height:40px}
+.opt:hover{background:light-dark(#efe3c8,#3a2e20)}.opt.in{display:inline-flex;margin-right:6px}.opt.sel{background:light-dark(#efe3c8,#3a2e20)}
+.opt input{width:18px;height:18px;accent-color:var(--red)}
+.gnav{display:flex;justify-content:space-between;gap:8px;margin-top:18px;position:sticky;bottom:-32px;background:var(--paper);padding:10px 0}
+.cgrid,.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:10px 0}
+.ccard,.rcard{display:grid;gap:4px;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink);font:inherit;cursor:pointer}
+.ccard b,.rcard b{font:700 18px "Maplestory",sans-serif}.ccard small,.rcard small{color:var(--soft)}
+.ccard.rec{border-color:var(--gold)}.ccard.on,.rcard.on{outline:3px solid var(--red)}
+.ccard .tag{justify-self:start;margin:0}
+.more summary{cursor:pointer;font-weight:700;margin:6px 0}
+.pickab{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.seg button{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.big{font-size:22px}.neg{color:var(--red)}
+.abt{border-collapse:collapse;width:100%;margin:8px 0}.abt th,.abt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.abt input{width:4.5em;font:16px inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
+.mini{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
+.rolls{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.statbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.statbox div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid}
+.statbox small{color:var(--soft)}.statbox b{font:400 30px/1.1 "Bazzi",sans-serif}.statbox i{font-style:normal;font-size:12.5px;color:var(--soft)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px}
+.bgrow{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.bgrow input[type=text]{flex:1 1 220px}.bgrow input,.bgrow select,.fl input{font:16px "NEXON Lv1 Gothic",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
+.bgrow input[type=number]{width:4.5em}
+.fl{display:grid;gap:4px;margin:8px 0;font-size:14px;color:var(--soft)}
+.rh{font:700 clamp(26px,4vw,34px)/1.15 "Maplestory",sans-serif;margin:4px 0 6px}
+.lead{font-size:17px}
+.rs{border-top:1px solid var(--line);padding:14px 0}
+.flow{padding-left:22px}.flow li{margin:6px 0}
+.dots{padding-left:20px}.dots li{margin:5px 0}
+.tip{background:light-dark(#fff6dc,#2f2614);border-left:4px solid var(--gold);padding:8px 12px;border-radius:6px}
+.formula{font:400 19px "Bazzi",sans-serif;background:var(--felt);color:#f3ead6;padding:10px 14px;border-radius:8px;text-align:center}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cards3 div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.cards3 b{font:700 17px "Maplestory",sans-serif}.cards3 p{margin:4px 0 0;font-size:14px}
+.rt{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}.rt th,.rt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.toc a{font-size:14px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.rend{text-align:center;padding:18px 0}
 </style>
 </head>
 <body>
@@ -150,6 +205,7 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 <section class="party" aria-label="일행">
   <h2>일행</h2>
   <div class="cards" id="cards"><p class="soft">아직 저장된 캐릭터가 없습니다.</p></div>
+  <div class="helpbar"><button class="btn" id="bGuide">캐릭터 메이킹 가이드</button><button class="btn ghost" id="bRules">기본 규칙</button></div>
   <details class="panel" style="margin-top:14px">
     <summary>내 캐릭터 시트 편집</summary>
     <form class="sheet" id="sheet" style="margin-top:12px">
@@ -172,6 +228,8 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
     </form>
   </details>
 </section>
+<div class="ov" id="ovGuide" role="dialog" aria-modal="true" aria-label="캐릭터 메이킹 가이드"><div class="ovp"><div class="ovh"><h2>캐릭터 메이킹 가이드</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="gbody"></div></div></div>
+<div class="ov" id="ovRules" role="dialog" aria-modal="true" aria-label="규칙"><div class="ovp"><div class="ovh"><h2 id="ovRT">기본 규칙</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="rbody"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 <script type="module">
 
@@ -373,6 +431,16 @@ function renderCards(list){
 }
 
 
+
+/* ===== 가이드·규칙 창 ===== */
+const openOv=id=>{const o=$(id);o.classList.add("open");document.body.style.overflow="hidden";o.querySelector(".x").focus()};
+const closeOv=o=>{o.classList.remove("open");document.body.style.overflow=""};
+document.querySelectorAll(".ov").forEach(o=>o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-close]"))closeOv(o)}));
+addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".ov.open").forEach(closeOv)});
+$("bGuide").onclick=async()=>{openOv("ovGuide");try{const m=await import("./guide.js");m.openGuide($("ovGuide"))}catch(e){$("ovGuide").querySelector(".gbody").textContent="가이드를 불러오지 못했습니다."}};
+async function showRules(which){openOv("ovRules");try{const m=await import("./rules.js");const b=$("ovRules").querySelector(".rbody");b.innerHTML=which==="detail"?m.DETAIL:m.BASIC;$("ovRT").textContent=which==="detail"?"상세 규칙":"기본 규칙";b.scrollTop=0}catch(e){$("ovRules").querySelector(".rbody").textContent="규칙을 불러오지 못했습니다."}}
+$("bRules").onclick=()=>showRules("basic");
+$("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
 /* ===== 공유 연결 (Firebase Realtime Database) ===== */
 import("./config.js").then(async({firebaseConfig})=>{
  const conn=$("conn");
