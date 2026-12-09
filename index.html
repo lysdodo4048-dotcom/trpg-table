@@ -27,6 +27,18 @@ header{padding:20px max(3vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:ba
 h1{font:700 clamp(28px,4vw,40px)/1.05 "Maplestory",sans-serif;margin:0;letter-spacing:-.02em}
 h2{font:700 20px "Maplestory",sans-serif;margin:0 0 10px}
 header p{margin:0;color:var(--soft);font-size:14px}
+.turnbox{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#turn{display:flex;align-items:center;gap:8px;background:var(--felt);color:#f3ead6;padding:8px 14px;border-radius:999px;font:700 15px "NEXON Lv1 Gothic",sans-serif}
+#turn b{font:700 16px "Maplestory",sans-serif;color:#fff}
+#turn .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);flex:none;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){#turn .dot{animation:none}}
+#turn .join{font-weight:400;color:#e6dcc4}
+#turn.flash{animation:flash .9s}@keyframes flash{30%{background:var(--red)}}
+.tbtn{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.turnpick{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.turnpick button{min-height:38px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 14px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.turnpick button.on{background:var(--ink);color:var(--bg)}
+@media(max-width:700px){.turnbox{margin-left:0}}
 #conn{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
 main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:8px max(3vw,16px) 16px;align-items:start}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
@@ -158,7 +170,8 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 <header>
   <h1>13시대 GM 테이블</h1>
   <span id="conn">연결 중…</span>
-  <p>GM 서술과 지도, 모두의 행동과 주사위가 이 페이지에 함께 기록됩니다.</p>
+  <div class="turnbox"><p id="turn" aria-live="polite"><span class="dot"></span><span id="turnT">차례 정보를 기다리는 중입니다</span></p><button class="tbtn" id="turnEdit" aria-expanded="false">차례 바꾸기</button></div>
+  <div class="turnpick" id="turnPick" hidden></div>
 </header>
 <main>
   <div class="col">
@@ -339,7 +352,36 @@ function renderFeed(){
 }
 const myName=()=>$("f_name").value.trim()||"이름 없는 모험가";
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-async function post(data){if(!db)return false;try{await db.collection("log").doc(newId()).set({...data,who:myName(),uid:me||"",t:Date.now()});return true}catch(e){return false}}
+async function post(data){if(!db)return false;try{await db.collection("log").doc(newId()).set({...data,who:myName(),uid:me||"",t:Date.now()});autoJoin();return true}catch(e){return false}}
+/* ===== 차례 표시: state/turn {names:[], join:[], mode:"pc"|"all"|"gm", t} ===== */
+let turn=null,party=[];
+function renderTurn(){
+ const el=$("turnT");const tn=turn||{};const names=(tn.names||[]).filter(Boolean),join=(tn.join||[]).filter(n=>!names.includes(n));
+ let h;
+ if(tn.mode==="all")h="<b>모두</b>의 차례가 진행 중입니다";
+ else if(tn.mode==="gm")h="<b>GM</b>이 다음 장면을 준비하고 있습니다";
+ else if(names.length)h=`<b>${names.map(esc).join(", ")}</b>의 차례가 진행 중입니다`;
+ else h="차례 정보를 기다리는 중입니다";
+ if(join.length&&tn.mode!=="gm")h+=` <span class="join">· ${join.map(esc).join(", ")} 개입 중</span>`;
+ if(el.innerHTML!==h){el.innerHTML=h;const b=$("turn");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash")}
+ renderPick();
+}
+function renderPick(){
+ const pk=$("turnPick");if(pk.hidden)return;const cur=(turn&&turn.names)||[];
+ const names=[...new Set(party.map(c=>c.name).filter(Boolean))];
+ pk.innerHTML=names.map(n=>`<button data-tn="${esc(n)}" class="${cur.includes(n)&&(!turn||turn.mode==="pc")?"on":""}">${esc(n)}</button>`).join("")+`<button data-tm="all" class="${turn&&turn.mode==="all"?"on":""}">모두</button><button data-tm="gm" class="${turn&&turn.mode==="gm"?"on":""}">GM</button>`;
+}
+function setTurn(v){turn={...v,t:Date.now()};renderTurn();if(db)db.doc("state/turn").set(turn).catch(()=>{})}
+function autoJoin(){
+ const n=myName();if(!turn||turn.mode!=="pc"||!(turn.names||[]).length)return;
+ if(turn.names.includes(n)||(turn.join||[]).includes(n))return;
+ setTurn({...turn,join:[...(turn.join||[]),n]});
+}
+$("turnEdit").onclick=()=>{const pk=$("turnPick");pk.hidden=!pk.hidden;$("turnEdit").setAttribute("aria-expanded",!pk.hidden);renderPick()};
+$("turnPick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tm){setTurn({mode:b.dataset.tm,names:[],join:[]});return}
+ const n=b.dataset.tn;const cur=turn&&turn.mode==="pc"?[...(turn.names||[])]:[];
+ const next=cur.includes(n)?cur.filter(x=>x!==n):[...cur,n];setTurn({mode:"pc",names:next,join:[]})});
 $("act").addEventListener("submit",async e=>{e.preventDefault();const t=$("actT").value.trim();if(!t)return;$("actS").textContent="올리는 중…";const ok=await post({kind:"act",text:t.slice(0,2000)});$("actS").textContent=ok?"올렸습니다":"올리지 못했습니다. 연결을 확인하세요";if(ok)$("actT").value=""});
 
 /* ===== 주사위 ===== */
@@ -423,7 +465,7 @@ try{const sv=JSON.parse(localStorage.getItem("gm13-sheet")||"null");if(sv)fillSh
 $("sheet").addEventListener("submit",async e=>{e.preventDefault();const d={};F.forEach(k=>d[k]=$("f_"+k).value.trim());try{localStorage.setItem("gm13-sheet",JSON.stringify(d))}catch(_){}
  if(!db||!me){$("sheetS").textContent="이 기기에만 저장했습니다";return}
  try{await db.collection("chars").doc(me).set({...d,t:Date.now()});$("sheetS").textContent="저장했습니다"}catch(_){$("sheetS").textContent="공유 저장 실패. 연결을 확인하세요"}});
-function renderCards(list){
+function renderCards(list){party=list;renderPick();
  if(!list.length){$("cards").innerHTML='<p class="soft">아직 저장된 캐릭터가 없습니다.</p>';return}
  $("cards").innerHTML=list.map(c=>`<article class="card"><h3>${esc(c.name||"이름 없음")}</h3><p class="soft">${esc([c.race,c.cls,c.lv?c.lv+"레벨":""].filter(Boolean).join(" · "))}</p>
  <div class="stats">${[["체력",c.hp],["원기",c.rec],["AC",c.ac],["PD",c.pd],["MD",c.md],["우선권",c.init]].filter(x=>x[1]).map(x=>`<span>${x[0]} ${esc(x[1])}</span>`).join("")}</div>
@@ -462,6 +504,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
   D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(120)),s=>{logs=Object.values(s.val()||{});renderFeed()});
   D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
+  D.onValue(R("state/turn"),s=>{turn=s.val();renderTurn()});
   D.onValue(R("chars"),s=>{const o=s.val()||{};const list=Object.entries(o).map(([k,v])=>({...v,_id:k}));renderCards(list);const mine=list.find(c=>c._id===me);if(mine&&!$("f_name").value)fillSheet(mine)});
  }catch(e){conn.textContent="연결하지 못했습니다";console.error(e)}
 }).catch(()=>{$("conn").textContent="설정 파일이 없습니다"});
