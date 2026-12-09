@@ -53,6 +53,9 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .dice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dbtn{min-height:50px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:800 17px "Noto Sans KR",sans-serif;cursor:pointer}
 .dbtn:hover{background:#ffffff26}
+.dbtn[aria-pressed=true]{background:#f3ead6;color:#1f4a36;border-color:#f3ead6}
+.stage{cursor:pointer;border-radius:10px}
+.stage:hover{background:#ffffff0d}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .ctl label{font-size:14px;display:flex;align-items:center;gap:6px}
@@ -135,9 +138,9 @@ details.panel summary{cursor:pointer;font:700 18px "Gowun Batang",serif}
         <input id="why" type="text" placeholder="무엇을 굴리나요? 예: 근접 공격" aria-label="굴림 이유">
       </div>
       <div class="esc">고조 주사위 <button id="escM" aria-label="내리기">−</button><div class="escv" id="escV">0</div><button id="escP" aria-label="올리기">+</button></div>
-      <div class="stage" id="stage" aria-live="polite"></div>
+      <div class="stage" id="stage" aria-live="polite" role="button" tabindex="0" aria-label="주사위 굴리기"></div>
       <div class="total" id="tot">—</div>
-      <div class="calc" id="calc">주사위를 누르면 굴려서 기록에 올립니다</div>
+      <div class="calc" id="calc">위에서 주사위를 고른 뒤, 판 위의 주사위를 누르면 굴립니다</div>
     </section>
   </div>
 </main>
@@ -286,7 +289,12 @@ let escV=0;const setEsc=v=>{escV=Math.max(0,Math.min(6,v));$("escV").textContent
 $("escM").onclick=()=>setEsc(escV-1);$("escP").onclick=()=>setEsc(escV+1);
 const r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n+1};
 let busy=false;
-$("dice").addEventListener("click",e=>{const b=e.target.closest(".dbtn");if(!b||busy)return;roll(+b.dataset.n)});
+let sel=20;
+function pick(n){sel=n;[...document.querySelectorAll(".dbtn")].forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===n));if(!busy){showIdle(n);$("tot").textContent="—";$("calc").textContent=`d${n} 선택됨. 판 위의 주사위를 누르면 굴립니다`}}
+$("dice").addEventListener("click",e=>{const b=e.target.closest(".dbtn");if(!b||busy)return;pick(+b.dataset.n)});
+$("stage").addEventListener("click",()=>{if(!busy)roll(sel)});
+$("stage").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!busy){e.preventDefault();roll(sel)}});
+$("cnt").addEventListener("input",()=>{if(!busy)showIdle(sel)});
 
 /* ===== 3D 주사위 (three.js) ===== */
 let D3=null;
@@ -325,9 +333,9 @@ function dice3d(st,n,res,done,idle){
  requestAnimationFrame(frame);
 }
 function showIdle(n){const st=$("stage");
- if(window.THREE&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{dice3d(st,n,[0],()=>{},true);return}catch(e){console.error(e)}}
+ if(window.THREE&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{dice3d(st,n,Array(Math.max(1,Math.min(10,parseInt($("cnt").value)||1))).fill(0),()=>{},true);return}catch(e){console.error(e)}}
  st.innerHTML=`<div class="die"><svg viewBox="0 0 74 74"><path d="${DIE[n]}" fill="${DC[n]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><b>d${n}</b></div>`}
-if(document.readyState==="complete")showIdle(20);else addEventListener("load",()=>showIdle(20));
+if(document.readyState==="complete")pick(20);else addEventListener("load",()=>pick(20));
 function roll(n){
  busy=true;const k=Math.max(1,Math.min(10,parseInt($("cnt").value)||1));const mod=parseInt($("mod").value)||0;const ue=$("useEsc").checked&&escV>0;
  const res=Array.from({length:k},()=>r(n));const st=$("stage");
