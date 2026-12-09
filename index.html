@@ -33,6 +33,10 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .tabs button{font:600 14px "Noto Sans KR",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fig{position:relative;aspect-ratio:800/518;border-radius:8px;overflow:hidden;background:#e9d9b4}
+.fig svg{cursor:grab}
+.zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:2}
+.zoom button{min-width:40px;height:40px;border-radius:8px;border:1px solid #5a3b22;background:#f6ecd6e6;color:#2a1d12;font:800 18px "Noto Sans KR",sans-serif;cursor:pointer;padding:0 10px}
+.zoom button.rs{font-size:13px}
 .fig.scene{aspect-ratio:800/480}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .scene-t{font:700 22px/1.2 "Gowun Batang",serif;margin:12px 0 4px}
@@ -102,7 +106,8 @@ details.panel summary{cursor:pointer;font:700 18px "Gowun Batang",serif}
         <button id="tE" aria-pressed="true">용 제국 전도</button>
         <button id="tS" aria-pressed="false">현재 장면</button>
       </div>
-      <div class="fig" id="fig"><svg id="map" viewBox="0 0 800 518" role="img" aria-label="지도"></svg></div>
+      <div class="fig" id="fig"><svg id="map" viewBox="0 0 800 518" role="img" aria-label="지도"></svg><div class="zoom"><button id="zIn" aria-label="확대">+</button><button id="zOut" aria-label="축소">−</button><button id="zRs" class="rs">전체</button></div></div>
+      <p class="soft" style="margin-top:6px">휠로 확대·축소, 빈 곳을 끌어 이동, 두 번 클릭하면 전체 보기</p>
       <h2 class="scene-t" id="st"></h2>
       <p class="soft" id="sd"></p>
       <label class="chk" id="enW"><input type="checkbox" id="showEn"> 영문 원본 보기</label>
@@ -228,10 +233,11 @@ function token(t,i){const n=String(t.n||"?");const w=Math.max(44,n.length*13+18)
 let view="empire";
 let scene={kind:"region",title:"장면 준비 중",desc:"게임이 시작되면 GM이 이야기에 맞춰 장면 지도를 올립니다.",tokens:[]};
 let emp={title:"용 제국 전도",desc:"13시대의 무대인 용 제국입니다. 한글 지명은 임시 번역이니 바꾸고 싶은 이름은 GM에게 말해 주세요.",tokens:[]};
-let db=null,me=null,mapUrl="",mapOverlay=true;
+let db=null,me=null,mapUrl="",mapOverlay=false;
+let vb=[0,0,800,518],vbView=null,pan=null;
 function draw(){
  const isE=view==="empire";const s=isE?emp:scene;
- $("fig").classList.toggle("scene",!isE);svg.setAttribute("viewBox",isE?"0 0 800 518":"0 0 800 480");
+ $("fig").classList.toggle("scene",!isE);const base=isE?[0,0,800,518]:[0,0,800,480];if(vbView!==view){vb=[...base];vbView=view}svg.setAttribute("viewBox",vb.join(" "));
  svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(token).join("");
  $("st").textContent=s.title||"";$("sd").textContent=s.desc||"";$("enW").style.display=isE&&mapOverlay?"":"none";
  $("tE").setAttribute("aria-pressed",isE);$("tS").setAttribute("aria-pressed",!isE);
@@ -240,6 +246,15 @@ $("tE").onclick=()=>{view="empire";draw()};$("tS").onclick=()=>{view="scene";dra
 draw();
 let drag=null;
 function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+const baseVB=()=>view==="empire"?[0,0,800,518]:[0,0,800,480];
+function setVB(x,y,w){const B=baseVB();w=Math.max(B[2]/6,Math.min(B[2],w));const h=w*B[3]/B[2];x=Math.max(0,Math.min(B[2]-w,x));y=Math.max(0,Math.min(B[3]-h,y));vb=[x,y,w,h];svg.setAttribute("viewBox",vb.join(" "))}
+function zoomAt(px,py,f){const w=vb[2]*f;const k=Math.max(baseVB()[2]/6,Math.min(baseVB()[2],w))/vb[2];setVB(px-(px-vb[0])*k,py-(py-vb[1])*k,vb[2]*k)}
+svg.addEventListener("wheel",e=>{e.preventDefault();const p=pt(e);zoomAt(p.x,p.y,e.deltaY<0?0.85:1/0.85)},{passive:false});
+$("zIn").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,0.75);$("zOut").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,1/0.75);
+$("zRs").onclick=()=>{const B=baseVB();setVB(0,0,B[2])};svg.addEventListener("dblclick",()=>$("zRs").onclick());
+svg.addEventListener("pointerdown",e=>{if(!e.target.closest(".tok")){pan={x:e.clientX,y:e.clientY,v:[...vb]};svg.setPointerCapture(e.pointerId);svg.style.cursor="grabbing"}});
+svg.addEventListener("pointermove",e=>{if(!pan)return;const r=svg.getBoundingClientRect();const sc=Math.max(pan.v[2]/r.width,pan.v[3]/r.height);setVB(pan.v[0]-(e.clientX-pan.x)*sc,pan.v[1]-(e.clientY-pan.y)*sc,pan.v[2])});
+svg.addEventListener("pointerup",()=>{if(pan){pan=null;svg.style.cursor=""}});
 svg.addEventListener("pointerdown",e=>{const g=e.target.closest(".tok");if(!g)return;const s=view==="empire"?emp:scene;const t=(s.tokens||[])[+g.dataset.i];if(!t)return;drag={g,t:{...t},i:+g.dataset.i,v:view};svg.setPointerCapture(e.pointerId)});
 svg.addEventListener("pointermove",e=>{if(!drag)return;const p=pt(e);drag.t.x=Math.round(Math.max(10,Math.min(790,p.x)));drag.t.y=Math.round(Math.max(10,Math.min(510,p.y)));drag.g.setAttribute("transform",`translate(${drag.t.x} ${drag.t.y})`)});
 svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;const s=d.v==="empire"?emp:scene;const toks=(s.tokens||[]).map((t,i)=>i===d.i?d.t:t);
@@ -284,7 +299,7 @@ function geo(n){const T=THREE;return n===4?new T.TetrahedronGeometry(1.15):n===6
 function label(txt,crit){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");x.clearRect(0,0,128,128);
  x.fillStyle=crit?"#c99a2e":"#fffaf0";x.beginPath();x.arc(64,64,46,0,7);x.fill();x.lineWidth=5;x.strokeStyle="#2a1d12";x.stroke();
  x.fillStyle="#2a1d12";x.font="800 54px 'Noto Sans KR',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(txt),64,68);return c}
-function dice3d(st,n,res,done){
+function dice3d(st,n,res,done,idle){
  const T=THREE;st.innerHTML="";const W=st.clientWidth||300,H=st.clientHeight||190;
  if(!D3){const rd=new T.WebGLRenderer({antialias:true,alpha:true});rd.setPixelRatio(Math.min(2,devicePixelRatio||1));D3={rd}}
  const rd=D3.rd;rd.setSize(W,H);st.appendChild(rd.domElement);
@@ -297,17 +312,22 @@ function dice3d(st,n,res,done){
   const c=i%cols,rw=Math.floor(i/cols);const tx=(c-(cols-1)/2)*gap,tz=(rw-(rows-1)/2)*2.2;
   sc.add(mesh);sc.add(sp);items.push({mesh,sp,tex,tx,tz,sx:tx-6-Math.random()*3,sz:tz-3+Math.random()*2,rx:Math.random()*20+12,ry:Math.random()*20+12,rz:Math.random()*10,v});mats.push(m)});
  const t0=performance.now(),dur=1300;let last=0;
- function frame(now){const t=Math.min(1,(now-t0)/dur);const e=1-Math.pow(1-t,3);
+ function frame(now){const t=idle?1:Math.min(1,(now-t0)/dur);const e=1-Math.pow(1-t,3);
   items.forEach(it=>{const m=it.mesh;m.position.x=it.sx+(it.tx-it.sx)*e;m.position.z=it.sz+(it.tz-it.sz)*e;
    m.position.y=1.1+Math.abs(Math.cos(t*Math.PI*2.5))*3.2*(1-t);
    m.rotation.set(it.rx*(1-e),it.ry*(1-e)+.6,it.rz*(1-e));
    it.sp.position.set(m.position.x,m.position.y+1.6,m.position.z)});
   if(now-last>90&&t<1){last=now;items.forEach(it=>{it.sp.visible=true;it.tex.image=label(r(n));it.tex.needsUpdate=true})}
   rd.render(sc,cam);
+  if(idle){items.forEach(it=>{it.sp.visible=true;it.tex.image=label("d"+n);it.tex.needsUpdate=true});rd.render(sc,cam);return}
   if(t<1)requestAnimationFrame(frame);
   else{items.forEach(it=>{const crit=n===20&&it.v===20;it.tex.image=label(it.v,crit);it.tex.needsUpdate=true;if(crit)it.mesh.material.color.set("#c99a2e");if(n===20&&it.v===1)it.mesh.material.color.set("#555")});rd.render(sc,cam);done()}}
  requestAnimationFrame(frame);
 }
+function showIdle(n){const st=$("stage");
+ if(window.THREE&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{dice3d(st,n,[0],()=>{},true);return}catch(e){console.error(e)}}
+ st.innerHTML=`<div class="die"><svg viewBox="0 0 74 74"><path d="${DIE[n]}" fill="${DC[n]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><b>d${n}</b></div>`}
+if(document.readyState==="complete")showIdle(20);else addEventListener("load",()=>showIdle(20));
 function roll(n){
  busy=true;const k=Math.max(1,Math.min(10,parseInt($("cnt").value)||1));const mod=parseInt($("mod").value)||0;const ue=$("useEsc").checked&&escV>0;
  const res=Array.from({length:k},()=>r(n));const st=$("stage");
@@ -359,7 +379,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("state/scene"),s=>{if(s.exists()){scene={...scene,...s.val()};draw()}});
   D.onValue(R("state/empire"),s=>{if(s.exists()){emp={...emp,...s.val()};draw()}});
   D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){view=v.view==="scene"?"scene":"empire";draw()}});
-  D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay!==false;draw()});
+  D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay===true;draw()});
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
   D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(120)),s=>{logs=Object.values(s.val()||{});renderFeed()});
   D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
