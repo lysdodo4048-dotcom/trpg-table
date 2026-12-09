@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .esc{display:flex;align-items:center;gap:8px;font-size:14px}
 .esc button{width:40px;height:40px;border-radius:8px;border:1px solid #ffffff44;background:#0003;color:#fff;font:800 18px sans-serif;cursor:pointer}
 .escv{width:46px;height:46px;display:grid;place-items:center;background:#fff;color:var(--red);border-radius:8px;font:800 24px sans-serif}
-.stage{position:relative;min-height:190px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.stage{position:relative;min-height:210px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:6px 0}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .die{position:relative;width:70px;height:70px;display:grid;place-items:center}
 .die svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 2px #0007)}
@@ -288,12 +288,12 @@ function dice3d(st,n,res,done){
  const T=THREE;st.innerHTML="";const W=st.clientWidth||300,H=st.clientHeight||190;
  if(!D3){const rd=new T.WebGLRenderer({antialias:true,alpha:true});rd.setPixelRatio(Math.min(2,devicePixelRatio||1));D3={rd}}
  const rd=D3.rd;rd.setSize(W,H);st.appendChild(rd.domElement);
- const sc=new T.Scene();const cam=new T.PerspectiveCamera(38,W/H,.1,100);cam.position.set(0,9,7.5);cam.lookAt(0,0,0);
+ const sc=new T.Scene();const cam=new T.PerspectiveCamera(38,W/H,.1,100);cam.position.set(0,k>5?8.5:6.2,k>5?7:5.2);cam.lookAt(0,0,0);
  sc.add(new T.AmbientLight(0xffffff,.55));const dl=new T.DirectionalLight(0xffffff,.9);dl.position.set(-4,8,5);sc.add(dl);
  const k=res.length,cols=Math.min(k,5),rows=Math.ceil(k/5),gap=2.6;const mats=[];const items=[];
  res.forEach((v,i)=>{const g=geo(n);const m=new T.MeshStandardMaterial({color:DC[n],flatShading:true,roughness:.45,metalness:.1});
   const mesh=new T.Mesh(g,m);mesh.add(new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55})));
-  const cv=label("?");const tex=new T.CanvasTexture(cv);const sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));sp.scale.set(1.1,1.1,1);sp.visible=false;
+  const cv=label("?");const tex=new T.CanvasTexture(cv);const sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));sp.scale.set(1.25,1.25,1);sp.visible=false;
   const c=i%cols,rw=Math.floor(i/cols);const tx=(c-(cols-1)/2)*gap,tz=(rw-(rows-1)/2)*2.2;
   sc.add(mesh);sc.add(sp);items.push({mesh,sp,tex,tx,tz,sx:tx-6-Math.random()*3,sz:tz-3+Math.random()*2,rx:Math.random()*20+12,ry:Math.random()*20+12,rz:Math.random()*10,v});mats.push(m)});
  const t0=performance.now(),dur=1300;let last=0;
