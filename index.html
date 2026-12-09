@@ -58,7 +58,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .esc{display:flex;align-items:center;gap:8px;font-size:14px}
 .esc button{width:40px;height:40px;border-radius:8px;border:1px solid #ffffff44;background:#0003;color:#fff;font:800 18px sans-serif;cursor:pointer}
 .escv{width:46px;height:46px;display:grid;place-items:center;background:#fff;color:var(--red);border-radius:8px;font:800 24px sans-serif}
-.stage{min-height:110px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.stage{position:relative;min-height:190px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .die{position:relative;width:70px;height:70px;display:grid;place-items:center}
 .die svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 2px #0007)}
 .die b{position:relative;font:800 23px "Noto Sans KR",sans-serif;color:#fff;text-shadow:0 1px 2px #0008}
@@ -160,6 +161,7 @@ details.panel summary{cursor:pointer;font:700 18px "Gowun Batang",serif}
     </form>
   </details>
 </section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 <script type="module">
 
 const $=id=>document.getElementById(id);
@@ -187,8 +189,8 @@ const KO=[
 const LEG=[["용 제국",757,20,80,36,15],["대마법사",770,60],["십자군",770,80],["악마술사",770,101],["드워프 왕",770,121],["엘프 여왕",770,141],["황제",770,162],["위대한 황금 비룡",770,184,58,22],["대드루이드",770,203],["리치 왕",770,225],["오크 군주",770,245],["여사제",770,266],["그림자 왕자",770,287,58,22],["셋",770,308],["정착지",770,325],["소읍",770,344],["도시",770,363],["수도",770,381],["요새",770,400],["폐허",770,418],["지옥구멍",770,437],["화산",770,456],["도로",770,475]];
 const ST={land:["#e6d6ad","#2a1d12"],sea:["#24506a","#eef3f4"],wood:["#55602f","#f6eed8"],red:["#d9735f","#fff4ea"]};
 function empire(){
- let h=`${mapUrl?`<image href="${mapUrl}" x="0" y="0" width="800" height="518"/>`:`<rect width="800" height="518" fill="#e9d9b4"/><text x="400" y="259" text-anchor="middle" font-family="Gowun Batang" font-size="22" fill="#6b5640">전도를 불러오는 중입니다</text>`}`;
- if(!$("showEn").checked){
+ let h=`${mapUrl?`<image href="${mapUrl}" x="0" y="0" width="800" height="518" preserveAspectRatio="none"/>`:`<rect width="800" height="518" fill="#e9d9b4"/><text x="400" y="259" text-anchor="middle" font-family="Gowun Batang" font-size="22" fill="#6b5640">전도를 불러오는 중입니다</text>`}`;
+ if(mapOverlay&&!$("showEn").checked){
   h+=KO.map(([n,x,y,w,hh,k,r,fs])=>{const[bg,fg]=ST[k];return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" rx="3" fill="${bg}" opacity=".93"/><text y="${fs*.36}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="${fs}" fill="${fg}">${esc(n)}</text></g>`}).join("");
   h+=LEG.map(([n,x,y,w=58,hh=12,fs])=>`<rect x="${x-w/2+2}" y="${y-hh/2}" width="${w}" height="${hh}" fill="#e8d4b3"/><text x="${x-w/2+4}" y="${y+3}" font-size="${fs||8}" font-weight="700" fill="#2a1d12" font-family="Noto Sans KR">${esc(n)}</text>`).join("");
  }
@@ -226,12 +228,12 @@ function token(t,i){const n=String(t.n||"?");const w=Math.max(44,n.length*13+18)
 let view="empire";
 let scene={kind:"region",title:"장면 준비 중",desc:"게임이 시작되면 GM이 이야기에 맞춰 장면 지도를 올립니다.",tokens:[]};
 let emp={title:"용 제국 전도",desc:"13시대의 무대인 용 제국입니다. 한글 지명은 임시 번역이니 바꾸고 싶은 이름은 GM에게 말해 주세요.",tokens:[]};
-let db=null,me=null,mapUrl="";
+let db=null,me=null,mapUrl="",mapOverlay=true;
 function draw(){
  const isE=view==="empire";const s=isE?emp:scene;
  $("fig").classList.toggle("scene",!isE);svg.setAttribute("viewBox",isE?"0 0 800 518":"0 0 800 480");
  svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(token).join("");
- $("st").textContent=s.title||"";$("sd").textContent=s.desc||"";$("enW").style.display=isE?"":"none";
+ $("st").textContent=s.title||"";$("sd").textContent=s.desc||"";$("enW").style.display=isE&&mapOverlay?"":"none";
  $("tE").setAttribute("aria-pressed",isE);$("tS").setAttribute("aria-pressed",!isE);
 }
 $("tE").onclick=()=>{view="empire";draw()};$("tS").onclick=()=>{view="scene";draw()};$("showEn").onchange=draw;
@@ -270,14 +272,52 @@ $("escM").onclick=()=>setEsc(escV-1);$("escP").onclick=()=>setEsc(escV+1);
 const r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n+1};
 let busy=false;
 $("dice").addEventListener("click",e=>{const b=e.target.closest(".dbtn");if(!b||busy)return;roll(+b.dataset.n)});
+
+/* ===== 3D 주사위 (three.js) ===== */
+let D3=null;
+function d10Geo(){const T=THREE;const v=[0,1,0, 0,-1,0];const h=.105;
+ for(let k=0;k<5;k++){const a=k*Math.PI*2/5,b=a+Math.PI/5;v.push(Math.cos(a),h,Math.sin(a));v.push(Math.cos(b),-h,Math.sin(b))}
+ const U=k=>2+2*(k%5),L=k=>3+2*(k%5);const idx=[];
+ for(let k=0;k<5;k++){idx.push(0,L(k),U(k), 0,U(k+1),L(k), 1,U(k+1),L(k+1), 1,L(k),U(k+1))}
+ const pos=[];idx.forEach(i=>pos.push(v[i*3],v[i*3+1],v[i*3+2]));const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
+function geo(n){const T=THREE;return n===4?new T.TetrahedronGeometry(1.15):n===6?new T.BoxGeometry(1.35,1.35,1.35):n===8?new T.OctahedronGeometry(1.05):n===10?d10Geo():n===12?new T.DodecahedronGeometry(1.0):new T.IcosahedronGeometry(1.05)}
+function label(txt,crit){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");x.clearRect(0,0,128,128);
+ x.fillStyle=crit?"#c99a2e":"#fffaf0";x.beginPath();x.arc(64,64,46,0,7);x.fill();x.lineWidth=5;x.strokeStyle="#2a1d12";x.stroke();
+ x.fillStyle="#2a1d12";x.font="800 54px 'Noto Sans KR',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(txt),64,68);return c}
+function dice3d(st,n,res,done){
+ const T=THREE;st.innerHTML="";const W=st.clientWidth||300,H=st.clientHeight||190;
+ if(!D3){const rd=new T.WebGLRenderer({antialias:true,alpha:true});rd.setPixelRatio(Math.min(2,devicePixelRatio||1));D3={rd}}
+ const rd=D3.rd;rd.setSize(W,H);st.appendChild(rd.domElement);
+ const sc=new T.Scene();const cam=new T.PerspectiveCamera(38,W/H,.1,100);cam.position.set(0,9,7.5);cam.lookAt(0,0,0);
+ sc.add(new T.AmbientLight(0xffffff,.55));const dl=new T.DirectionalLight(0xffffff,.9);dl.position.set(-4,8,5);sc.add(dl);
+ const k=res.length,cols=Math.min(k,5),rows=Math.ceil(k/5),gap=2.6;const mats=[];const items=[];
+ res.forEach((v,i)=>{const g=geo(n);const m=new T.MeshStandardMaterial({color:DC[n],flatShading:true,roughness:.45,metalness:.1});
+  const mesh=new T.Mesh(g,m);mesh.add(new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55})));
+  const cv=label("?");const tex=new T.CanvasTexture(cv);const sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));sp.scale.set(1.1,1.1,1);sp.visible=false;
+  const c=i%cols,rw=Math.floor(i/cols);const tx=(c-(cols-1)/2)*gap,tz=(rw-(rows-1)/2)*2.2;
+  sc.add(mesh);sc.add(sp);items.push({mesh,sp,tex,tx,tz,sx:tx-6-Math.random()*3,sz:tz-3+Math.random()*2,rx:Math.random()*20+12,ry:Math.random()*20+12,rz:Math.random()*10,v});mats.push(m)});
+ const t0=performance.now(),dur=1300;let last=0;
+ function frame(now){const t=Math.min(1,(now-t0)/dur);const e=1-Math.pow(1-t,3);
+  items.forEach(it=>{const m=it.mesh;m.position.x=it.sx+(it.tx-it.sx)*e;m.position.z=it.sz+(it.tz-it.sz)*e;
+   m.position.y=1.1+Math.abs(Math.cos(t*Math.PI*2.5))*3.2*(1-t);
+   m.rotation.set(it.rx*(1-e),it.ry*(1-e)+.6,it.rz*(1-e));
+   it.sp.position.set(m.position.x,m.position.y+1.6,m.position.z)});
+  if(now-last>90&&t<1){last=now;items.forEach(it=>{it.sp.visible=true;it.tex.image=label(r(n));it.tex.needsUpdate=true})}
+  rd.render(sc,cam);
+  if(t<1)requestAnimationFrame(frame);
+  else{items.forEach(it=>{const crit=n===20&&it.v===20;it.tex.image=label(it.v,crit);it.tex.needsUpdate=true;if(crit)it.mesh.material.color.set("#c99a2e");if(n===20&&it.v===1)it.mesh.material.color.set("#555")});rd.render(sc,cam);done()}}
+ requestAnimationFrame(frame);
+}
 function roll(n){
  busy=true;const k=Math.max(1,Math.min(10,parseInt($("cnt").value)||1));const mod=parseInt($("mod").value)||0;const ue=$("useEsc").checked&&escV>0;
  const res=Array.from({length:k},()=>r(n));const st=$("stage");
+ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ $("tot").textContent="…";$("calc").textContent="굴리는 중";
+ if(window.THREE&&!reduce){try{dice3d(st,n,res,()=>finish([]));return}catch(e){console.error(e)}}
  st.innerHTML=res.map(()=>`<div class="die roll"><svg viewBox="0 0 74 74"><path d="${DIE[n]}" fill="${DC[n]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><b>?</b></div>`).join("");
- const ds=[...st.querySelectorAll(".die b")];$("tot").textContent="…";$("calc").textContent="굴리는 중";
- const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let ticks=0;
- const iv=setInterval(()=>{ds.forEach(d=>d.textContent=r(n));if(++ticks>=(reduce?1:9)){clearInterval(iv);finish()}},90);
- function finish(){
+ const ds=[...st.querySelectorAll(".die b")];let ticks=0;
+ const iv=setInterval(()=>{ds.forEach(d=>d.textContent=r(n));if(++ticks>=(reduce?1:9)){clearInterval(iv);finish(ds)}},90);
+ function finish(ds){
   ds.forEach((d,i)=>{d.textContent=res[i];if(n===20&&res[i]===20)d.parentElement.classList.add("crit");if(n===20&&res[i]===1)d.parentElement.classList.add("fumble")});
   const tot=res.reduce((a,b)=>a+b,0)+mod+(ue?escV:0);const crit=n===20&&k===1&&res[0]===20,fumble=n===20&&k===1&&res[0]===1;
   $("tot").innerHTML=esc(tot)+(crit?'<span class="tag c">순수 20 치명타</span>':"")+(fumble?'<span class="tag f">순수 1 대실패</span>':"");
@@ -319,6 +359,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("state/scene"),s=>{if(s.exists()){scene={...scene,...s.val()};draw()}});
   D.onValue(R("state/empire"),s=>{if(s.exists()){emp={...emp,...s.val()};draw()}});
   D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){view=v.view==="scene"?"scene":"empire";draw()}});
+  D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay!==false;draw()});
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
   D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(120)),s=>{logs=Object.values(s.val()||{});renderFeed()});
   D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
