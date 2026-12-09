@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13시대 GM 테이블</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="x-desc" content="여러 명이 링크로 함께 쓰는 판타지 TRPG 테이블. 한글 지명을 얹은 대륙 지도와 GM이 올리는 장면 지도(지역 지도, 교전 구역도)를 함께 보고, 각자 행동을 적고 주사위를 애니메이션으로 굴려 공동 기록에 남기며, 캐릭터 시트를 저장한다. 양피지 지도와 초록 펠트 주사위 판 느낌.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: 친구들과 둘러앉은 게임 테이블
+   IDEA GM 스크린 옆 양피지 지도, 펠트 주사위 판, 공동 진행 기록
+   PICTURE 한글 지명 대륙 지도와 손그림풍 장면 지도(말 이동 공유), 굴러가는 주사위
+   COLOUR 양피지 #efe3c8, 먹색 #2a1d12, 펠트 초록 #1f4a36, 진홍 #b3261e
+   TYPE Gowun Batang 제목 + Noto Sans KR 본문
+   LAYOUT 넓은 화면: 지도+기록 2/3, 행동·주사위 1/3, 아래 일행 시트 / 좁은 화면: 세로로 */
+:root{color-scheme:light dark;--bg:light-dark(#efe3c8,#17120c);--paper:light-dark(#f6ecd6,#2a2118);--ink:light-dark(#2a1d12,#eadcc0);--soft:light-dark(#6b5640,#b8a684);--felt:#1f4a36;--felt2:#163a2a;--red:#b3261e;--gold:#c99a2e;--line:light-dark(#cdb892,#4a3c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(3vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Gowun Batang",serif;margin:0;letter-spacing:-.02em}
+h2{font:700 20px "Gowun Batang",serif;margin:0 0 10px}
+header p{margin:0;color:var(--soft);font-size:14px}
+#conn{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:8px max(3vw,16px) 16px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:16px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:600 14px "Noto Sans KR",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fig{position:relative;aspect-ratio:800/518;border-radius:8px;overflow:hidden;background:#e9d9b4}
+.fig.scene{aspect-ratio:800/480}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.scene-t{font:700 22px/1.2 "Gowun Batang",serif;margin:12px 0 4px}
+.soft{margin:0;color:var(--soft);font-size:14px}
+.chk{font-size:14px;display:inline-flex;gap:6px;align-items:center;margin-top:6px}
+.feed{list-style:none;margin:0;padding:0;max-height:460px;overflow:auto;display:grid;gap:8px}
+.feed li{padding:10px 12px;border-radius:8px;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Gowun Batang",serif;font-size:17px}
+.feed li.roll{border-left:5px solid var(--felt)}
+.feed .who{font-weight:800;font-family:"Noto Sans KR",sans-serif;font-size:14px;margin-right:6px}
+.feed .tm{color:var(--soft);font-size:13px;float:right;margin-left:8px}
+.feed .num{font-weight:800;color:var(--red)}
+.tray{background:radial-gradient(circle at 50% 35%,#2b6a4c,var(--felt) 55%,var(--felt2));color:#f3ead6;border-radius:10px;padding:14px;border:6px solid #5a3b22;box-shadow:inset 0 0 30px #0008}
+.dice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dbtn{min-height:50px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:800 17px "Noto Sans KR",sans-serif;cursor:pointer}
+.dbtn:hover{background:#ffffff26}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.ctl label{font-size:14px;display:flex;align-items:center;gap:6px}
+.tray input{font:16px "Noto Sans KR";padding:6px 8px;border-radius:6px;border:1px solid #ffffff55;background:#0003;color:#fff}
+.tray input[type=number]{width:5em}
+.tray input[type=text]{flex:1 1 160px}
+.esc{display:flex;align-items:center;gap:8px;font-size:14px}
+.esc button{width:40px;height:40px;border-radius:8px;border:1px solid #ffffff44;background:#0003;color:#fff;font:800 18px sans-serif;cursor:pointer}
+.escv{width:46px;height:46px;display:grid;place-items:center;background:#fff;color:var(--red);border-radius:8px;font:800 24px sans-serif}
+.stage{min-height:110px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.die{position:relative;width:70px;height:70px;display:grid;place-items:center}
+.die svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 2px #0007)}
+.die b{position:relative;font:800 23px "Noto Sans KR",sans-serif;color:#fff;text-shadow:0 1px 2px #0008}
+.die.roll{animation:tumble .9s cubic-bezier(.2,.7,.3,1)}
+@keyframes tumble{0%{transform:translate(-60px,-40px) rotate(-260deg) scale(.6)}60%{transform:translate(8px,6px) rotate(20deg) scale(1.08)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.die.roll{animation:none}}
+.die.crit svg path{fill:var(--gold)}.die.fumble{opacity:.55}
+.total{text-align:center;font:800 clamp(34px,6vw,48px)/1 "Noto Sans KR",sans-serif;min-height:48px}
+.calc{text-align:center;font-size:14px;color:#e6dcc4;min-height:22px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;margin-left:6px;vertical-align:middle}
+.tag.c{background:var(--gold);color:#2a1d12}.tag.f{background:#000a;color:#fff}
+form textarea,.sheet input,.sheet textarea{width:100%;font:16px "Noto Sans KR",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
+form textarea{min-height:90px;resize:vertical}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--red);color:#fff;font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.party{padding:0 max(3vw,16px) 32px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h3{font:700 19px "Gowun Batang",serif;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.stats span{background:light-dark(#efe3c8,#3a2e20);border-radius:6px;padding:2px 8px;font-size:14px;white-space:nowrap}
+.card p{margin:4px 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sheet label{font-size:13px;color:var(--soft);display:grid;gap:2px}
+.sheet .w2{grid-column:span 2}.sheet .w4{grid-column:1/-1}
+@media(max-width:600px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet .w2{grid-column:1/-1}}
+details.panel summary{cursor:pointer;font:700 18px "Gowun Batang",serif}
+</style>
+</head>
+<body>
+<header>
+  <h1>13시대 GM 테이블</h1>
+  <span id="conn">연결 중…</span>
+  <p>GM 서술과 지도, 모두의 행동과 주사위가 이 페이지에 함께 기록됩니다.</p>
+</header>
+<main>
+  <div class="col">
+    <section class="panel" aria-label="지도">
+      <div class="tabs" role="group" aria-label="지도 선택">
+        <button id="tE" aria-pressed="true">용 제국 전도</button>
+        <button id="tS" aria-pressed="false">현재 장면</button>
+      </div>
+      <div class="fig" id="fig"><svg id="map" viewBox="0 0 800 518" role="img" aria-label="지도"></svg></div>
+      <h2 class="scene-t" id="st"></h2>
+      <p class="soft" id="sd"></p>
+      <label class="chk" id="enW"><input type="checkbox" id="showEn"> 영문 원본 보기</label>
+    </section>
+    <section class="panel" aria-label="진행 기록">
+      <h2>진행 기록</h2>
+      <ul class="feed" id="feed"><li>아직 기록이 없습니다. GM의 첫 서술을 기다리는 중입니다.</li></ul>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel">
+      <h2>내 행동</h2>
+      <form id="act">
+        <textarea id="actT" placeholder="캐릭터가 무엇을 하는지, 무슨 말을 하는지 적어 주세요." aria-label="행동"></textarea>
+        <div class="row"><button class="btn" type="submit">기록에 올리기</button><span class="soft" id="actS"></span></div>
+      </form>
+    </section>
+    <section class="tray" aria-label="주사위 판">
+      <h2>주사위 판</h2>
+      <div class="dice" id="dice"></div>
+      <div class="ctl">
+        <label>개수 <input id="cnt" type="number" min="1" max="10" value="1"></label>
+        <label>보정치 <input id="mod" type="number" value="0"></label>
+        <label><input id="useEsc" type="checkbox"> 고조 주사위</label>
+        <input id="why" type="text" placeholder="무엇을 굴리나요? 예: 근접 공격" aria-label="굴림 이유">
+      </div>
+      <div class="esc">고조 주사위 <button id="escM" aria-label="내리기">−</button><div class="escv" id="escV">0</div><button id="escP" aria-label="올리기">+</button></div>
+      <div class="stage" id="stage" aria-live="polite"></div>
+      <div class="total" id="tot">—</div>
+      <div class="calc" id="calc">주사위를 누르면 굴려서 기록에 올립니다</div>
+    </section>
+  </div>
+</main>
+<section class="party" aria-label="일행">
+  <h2>일행</h2>
+  <div class="cards" id="cards"><p class="soft">아직 저장된 캐릭터가 없습니다.</p></div>
+  <details class="panel" style="margin-top:14px">
+    <summary>내 캐릭터 시트 편집</summary>
+    <form class="sheet" id="sheet" style="margin-top:12px">
+      <label class="w2">캐릭터 이름<input id="f_name" maxlength="40"></label>
+      <label>종족<input id="f_race" maxlength="30"></label>
+      <label>분류<input id="f_cls" maxlength="30"></label>
+      <label>레벨<input id="f_lv" type="number" min="1" max="10" value="1"></label>
+      <label>체력(현재/최대)<input id="f_hp" maxlength="12" placeholder="24/24"></label>
+      <label>원기<input id="f_rec" maxlength="12" placeholder="8/8"></label>
+      <label>우선권<input id="f_init" maxlength="6" placeholder="+3"></label>
+      <label>AC<input id="f_ac" maxlength="4"></label>
+      <label>PD<input id="f_pd" maxlength="4"></label>
+      <label>MD<input id="f_md" maxlength="4"></label>
+      <label>능력치<input id="f_abil" maxlength="60" placeholder="근16 건14 재12 지10 통13 매8"></label>
+      <label class="w4">한 가지 특별한 것<input id="f_uniq" maxlength="140"></label>
+      <label class="w2">표상 관계<textarea id="f_icons" rows="2" maxlength="300"></textarea></label>
+      <label class="w2">배경<textarea id="f_bg" rows="2" maxlength="300"></textarea></label>
+      <label class="w4">특기·주문·장비·메모<textarea id="f_note" rows="4" maxlength="2000"></textarea></label>
+      <div class="row w4"><button class="btn" type="submit">시트 저장</button><span class="soft" id="sheetS"></span></div>
+    </form>
+  </details>
+</section>
+<script type="module">
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=+v;return Number.isFinite(n)?n:0};
+const col=v=>/^#[0-9a-f]{3,8}$/i.test(String(v))?v:"#b3261e";
+const svg=$("map");
+
+/* ===== 용 제국 전도: 한글 지명 [이름, x, y, 덮개 너비, 덮개 높이, 종류, 회전, 글자크기] ===== */
+const KO=[
+ ["서리 산맥",72,32,62,46,"land",0,11],["달난파",55,84,86,16,"land",0,12],["용의 숲",228,21,68,36,"wood",0,13],["별항구",290,18,48,11,"land",0,8],["거인의 길",110,278,150,26,"land",-66,15],["거인의 길",135,446,165,26,"land",51,15],
+ ["돌무덤 숲",38,130,62,14,"land",0,10],["지옥 늪",68,160,44,26,"land",0,10],["희망 호수",56,192,30,16,"sea",0,7],["걷는 나무들",66,212,100,16,"sea",-20,9],
+ ["발판 요새",145,143,40,9,"land",0,7],["대장간",184,121,30,9,"land",0,8],["토린의 영광",132,163,36,14,"sea",0,7],["재앙",212,205,38,10,"sea",0,8],
+ ["모루",163,213,30,9,"land",0,8],["쓴나무 숲",241,241,76,14,"wood",0,12],["송곳니 강",316,189,74,16,"land",0,12],
+ ["잿빛 항구",470,40,46,26,"sea",0,10],["불의 섬",617,39,40,18,"sea",0,8],["강철 바다",655,108,92,74,"sea",0,24],["옛성벽",376,79,40,10,"land",0,8],
+ ["잿빛 탑",508,70,30,16,"land",0,8],["여왕의 숲",489,133,78,44,"wood",0,16],["거미 숲",582,148,52,30,"wood",0,12],["화합",421,181,40,9,"land",0,8],
+ ["우호의 만",436,220,30,18,"sea",0,7],["드라켄홀",568,236,52,9,"land",0,8],["항적 제도",511,250,34,16,"land",0,7],["문턱",425,254,40,9,"land",0,8],
+ ["반짝항",200,269,54,9,"land",0,8],["그림자 항구",270,275,40,18,"sea",0,8],["첫 승리",145,278,32,18,"land",0,7],["중해",318,298,190,28,"sea",0,20],
+ ["망자의 도시",322,311,44,9,"sea",0,7],["액시스",150,341,24,9,"land",0,8],["무릎 깊이",40,346,50,16,"land",0,8],["창공 만",188,319,30,16,"sea",0,7],["주머니 만",208,361,30,16,"sea",0,7],
+ ["지평선",182,403,40,9,"land",0,8],["흉포한 숲",156,429,40,24,"land",0,9],["구름집",72,453,42,9,"land",0,7],["마그마 성채",55,499,44,24,"land",0,9],
+ ["심연",261,449,38,10,"land",0,9],["황금 성채",326,414,36,18,"land",0,8],["붉은 황무지",322,474,76,44,"red",0,15],
+ ["흉조 섬",371,294,34,14,"sea",0,10],["지복",455,269,30,8,"sea",0,7],["철야",428,334,22,9,"land",0,7],["신항",497,336,24,18,"land",0,8],["천둥곶",595,281,36,18,"land",0,7],
+ ["자긍 요새",590,333,42,9,"land",0,7],["등불안 제도",656,309,40,26,"land",0,7],["산타 코라",428,391,24,18,"land",0,8],["야생의 숲",515,419,72,46,"wood",0,16],["피의 숲",647,411,42,26,"wood",0,11]
+];
+const LEG=[["용 제국",757,20,80,36,15],["대마법사",770,60],["십자군",770,80],["악마술사",770,101],["드워프 왕",770,121],["엘프 여왕",770,141],["황제",770,162],["위대한 황금 비룡",770,184,58,22],["대드루이드",770,203],["리치 왕",770,225],["오크 군주",770,245],["여사제",770,266],["그림자 왕자",770,287,58,22],["셋",770,308],["정착지",770,325],["소읍",770,344],["도시",770,363],["수도",770,381],["요새",770,400],["폐허",770,418],["지옥구멍",770,437],["화산",770,456],["도로",770,475]];
+const ST={land:["#e6d6ad","#2a1d12"],sea:["#24506a","#eef3f4"],wood:["#55602f","#f6eed8"],red:["#d9735f","#fff4ea"]};
+function empire(){
+ let h=`${mapUrl?`<image href="${mapUrl}" x="0" y="0" width="800" height="518"/>`:`<rect width="800" height="518" fill="#e9d9b4"/><text x="400" y="259" text-anchor="middle" font-family="Gowun Batang" font-size="22" fill="#6b5640">전도를 불러오는 중입니다</text>`}`;
+ if(!$("showEn").checked){
+  h+=KO.map(([n,x,y,w,hh,k,r,fs])=>{const[bg,fg]=ST[k];return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" rx="3" fill="${bg}" opacity=".93"/><text y="${fs*.36}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="${fs}" fill="${fg}">${esc(n)}</text></g>`}).join("");
+  h+=LEG.map(([n,x,y,w=58,hh=12,fs])=>`<rect x="${x-w/2+2}" y="${y-hh/2}" width="${w}" height="${hh}" fill="#e8d4b3"/><text x="${x-w/2+4}" y="${y+3}" font-size="${fs||8}" font-weight="700" fill="#2a1d12" font-family="Noto Sans KR">${esc(n)}</text>`).join("");
+ }
+ return h}
+
+/* ===== 장면 지도 ===== */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function trees(f){const[x0,y0,w,h,n]=f.map(num);let s="";seed=(x0*31+y0)||7;for(let i=0;i<Math.min(n,80);i++){const x=x0+rnd()*w,y=y0+rnd()*h,r=9+rnd()*7;s+=`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><ellipse cx="3" cy="${r*.9}" rx="${r}" ry="3" fill="#0002"/><path d="M0 ${-r*1.6}L${r} ${r*.6}H${-r}Z" fill="#4f7a45"/><path d="M0 ${-r*1.6}L${r} ${r*.6}H0Z" fill="#3b6236"/><rect x="-1.5" y="${r*.6}" width="3" height="5" fill="#5a3b22"/></g>`}return s}
+function hills(f){const[x0,y0,n]=f.map(num);let s="";seed=(x0+y0*7)||7;for(let i=0;i<Math.min(n,20);i++){const x=x0+i*34+rnd()*10,y=y0+rnd()*20;s+=`<path d="M${x-22} ${y}Q${x} ${y-30} ${x+22} ${y}Z" fill="#c9b07c"/><path d="M${x} ${y-15}Q${x+12} ${y-10} ${x+22} ${y}H${x}Z" fill="#a98f5c"/>`}return s}
+const okPath=p=>/^[MLHVCSQTAZmlhvcsqtaz0-9 .,\-]*$/.test(String(p||""))?String(p):"";
+function place(p){const x=num(p.x),y=num(p.y);
+ if(p.t==="label")return `<text x="${x}" y="${y}" text-anchor="middle" font-family="Gowun Batang" font-size="18" font-style="italic" fill="#5a4630">${esc(p.n)}</text>`;
+ const G={town:`<g fill="#7a4a2a" stroke="#2a1d12" stroke-width="1.5"><rect x="-18" y="-10" width="14" height="12"/><rect x="2" y="-14" width="16" height="16"/><path d="M-20 -10L-11 -20L-2 -10Z M0 -14L10 -25L20 -14Z" fill="#b3261e"/></g>`,
+  ruin:`<g stroke="#2a1d12" stroke-width="1.5"><path d="M-10 6V-26L-4 -22L0 -30L5 -24L10 -28V6Z" fill="#9b8e7a"/><path d="M0 6V-30L5 -24L10 -28V6Z" fill="#7d705d"/></g>`,
+  cave:`<path d="M-18 6Q-16 -18 0 -20Q16 -18 18 6Z" fill="#7d705d" stroke="#2a1d12" stroke-width="1.5"/><path d="M-8 6Q-6 -8 0 -9Q6 -8 8 6Z" fill="#2a1d12"/>`,
+  bridge:`<path d="M-16 0Q0 -10 16 0" stroke="#5a3b22" stroke-width="5" fill="none"/>`,
+  camp:`<path d="M-14 6L0 -16L14 6Z" fill="#c99a2e" stroke="#2a1d12" stroke-width="1.5"/><path d="M0 -16L14 6H0Z" fill="#a37a1e"/>`};
+ return `<g transform="translate(${x} ${y})">${G[p.t]||`<circle r="6" fill="#2a1d12"/>`}<text y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#2a1d12" style="paint-order:stroke;stroke:#efe3c8;stroke-width:4px">${esc(p.n)}</text></g>`}
+function sceneSvg(s){
+ let h=`<defs><pattern id="pp" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".6" fill="#a08a60" opacity=".35"/></pattern><radialGradient id="vg" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".45"/></radialGradient></defs><rect width="800" height="480" fill="#ead9b2"/><rect width="800" height="480" fill="url(#pp)"/>`;
+ if(s.kind==="battle"){
+  h+=(s.zones||[]).map(z=>`<rect x="${num(z.x)}" y="${num(z.y)}" width="${num(z.w)}" height="${num(z.h)}" rx="14" fill="#fff6" stroke="#5a3b22" stroke-width="2" stroke-dasharray="10 6"/><text x="${num(z.x)+num(z.w)/2}" y="${num(z.y)+28}" text-anchor="middle" font-family="Gowun Batang" font-size="20" font-weight="700" fill="#5a3b22">${esc(z.n)}</text>`).join("");
+ }else{
+  if(s.sea)h+=`<path d="${okPath(s.sea)}" fill="#8fb3b0"/>`;
+  h+=(s.water||[]).map(p=>`<path d="${okPath(p)}" stroke="#6f9bb0" stroke-width="10" fill="none" stroke-linecap="round"/>`).join("");
+  h+=(s.forests||[]).map(trees).join("")+(s.hills||[]).map(hills).join("");
+  if(s.route)h+=`<path d="${okPath(s.route)}" stroke="#5a3b22" stroke-width="3" fill="none" stroke-dasharray="2 8" stroke-linecap="round"/>`;
+  h+=(s.places||[]).map(place).join("");
+  h+=`<g transform="translate(750 60)"><circle r="24" fill="none" stroke="#2a1d12"/><path d="M0 -22L6 0L0 22L-6 0Z" fill="#2a1d12"/><path d="M0 -22L6 0H-6Z" fill="#b3261e"/><text y="-28" text-anchor="middle" font-size="13" fill="#2a1d12">북</text></g>`;
+ }
+ return h+`<rect width="800" height="480" fill="url(#vg)" pointer-events="none"/>`}
+function token(t,i){const n=String(t.n||"?");const w=Math.max(44,n.length*13+18);return `<g class="tok" data-i="${i}" transform="translate(${num(t.x)} ${num(t.y)})" style="cursor:grab"><ellipse cx="0" cy="16" rx="${w/2-4}" ry="5" fill="#0003"/><rect x="${-w/2}" y="-14" width="${w}" height="28" rx="14" fill="${col(t.c)}" stroke="#fff" stroke-width="2"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">${esc(n)}</text></g>`}
+
+/* 공유 상태: state/scene(현재 장면), state/empire(전도 위 일행 표시) */
+let view="empire";
+let scene={kind:"region",title:"장면 준비 중",desc:"게임이 시작되면 GM이 이야기에 맞춰 장면 지도를 올립니다.",tokens:[]};
+let emp={title:"용 제국 전도",desc:"13시대의 무대인 용 제국입니다. 한글 지명은 임시 번역이니 바꾸고 싶은 이름은 GM에게 말해 주세요.",tokens:[]};
+let db=null,me=null,mapUrl="";
+function draw(){
+ const isE=view==="empire";const s=isE?emp:scene;
+ $("fig").classList.toggle("scene",!isE);svg.setAttribute("viewBox",isE?"0 0 800 518":"0 0 800 480");
+ svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(token).join("");
+ $("st").textContent=s.title||"";$("sd").textContent=s.desc||"";$("enW").style.display=isE?"":"none";
+ $("tE").setAttribute("aria-pressed",isE);$("tS").setAttribute("aria-pressed",!isE);
+}
+$("tE").onclick=()=>{view="empire";draw()};$("tS").onclick=()=>{view="scene";draw()};$("showEn").onchange=draw;
+draw();
+let drag=null;
+function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+svg.addEventListener("pointerdown",e=>{const g=e.target.closest(".tok");if(!g)return;const s=view==="empire"?emp:scene;const t=(s.tokens||[])[+g.dataset.i];if(!t)return;drag={g,t:{...t},i:+g.dataset.i,v:view};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener("pointermove",e=>{if(!drag)return;const p=pt(e);drag.t.x=Math.round(Math.max(10,Math.min(790,p.x)));drag.t.y=Math.round(Math.max(10,Math.min(510,p.y)));drag.g.setAttribute("transform",`translate(${drag.t.x} ${drag.t.y})`)});
+svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;const s=d.v==="empire"?emp:scene;const toks=(s.tokens||[]).map((t,i)=>i===d.i?d.t:t);
+ if(d.v==="empire")emp={...emp,tokens:toks};else scene={...scene,tokens:toks};
+ if(db)db.doc(d.v==="empire"?"state/empire":"state/scene").set({...(d.v==="empire"?emp:scene),tokens:toks}).catch(()=>{})});
+
+/* ===== 기록 ===== */
+let logs=[],gms=[];
+const fmtT=t=>{const d=new Date(num(t));return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function renderFeed(){
+ const all=[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t)).slice(-150);
+ if(!all.length)return;
+ $("feed").innerHTML=all.map(x=>{
+  if(x.src==="gm")return `<li class="gm"><span class="tm">${fmtT(x.t)}</span><span class="who">GM</span>${esc(x.text)}</li>`;
+  if(x.kind==="roll")return `<li class="roll"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
+  return `<li><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
+ const f=$("feed");f.scrollTop=f.scrollHeight;
+}
+const myName=()=>$("f_name").value.trim()||"이름 없는 모험가";
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+async function post(data){if(!db)return false;try{await db.collection("log").doc(newId()).set({...data,who:myName(),uid:me||"",t:Date.now()});return true}catch(e){return false}}
+$("act").addEventListener("submit",async e=>{e.preventDefault();const t=$("actT").value.trim();if(!t)return;$("actS").textContent="올리는 중…";const ok=await post({kind:"act",text:t.slice(0,2000)});$("actS").textContent=ok?"올렸습니다":"올리지 못했습니다. 연결을 확인하세요";if(ok)$("actT").value=""});
+
+/* ===== 주사위 ===== */
+const DIE={4:"M37 6L70 66H4Z",6:"M10 10H64V64H10Z",8:"M37 3L70 37L37 71L4 37Z",10:"M37 3L70 30L37 71L4 30Z",12:"M37 3L70 27L58 68H16L4 27Z",20:"M37 2L69 20V54L37 72L5 54V20Z"};
+const DC={4:"#7b3fa0",6:"#2a5fa8",8:"#1f7a5a",10:"#c0661a",12:"#6b4a2a",20:"#b3261e"};
+$("dice").innerHTML=[4,6,8,10,12,20].map(n=>`<button class="dbtn" data-n="${n}">d${n}</button>`).join("");
+let escV=0;const setEsc=v=>{escV=Math.max(0,Math.min(6,v));$("escV").textContent=escV};
+$("escM").onclick=()=>setEsc(escV-1);$("escP").onclick=()=>setEsc(escV+1);
+const r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n+1};
+let busy=false;
+$("dice").addEventListener("click",e=>{const b=e.target.closest(".dbtn");if(!b||busy)return;roll(+b.dataset.n)});
+function roll(n){
+ busy=true;const k=Math.max(1,Math.min(10,parseInt($("cnt").value)||1));const mod=parseInt($("mod").value)||0;const ue=$("useEsc").checked&&escV>0;
+ const res=Array.from({length:k},()=>r(n));const st=$("stage");
+ st.innerHTML=res.map(()=>`<div class="die roll"><svg viewBox="0 0 74 74"><path d="${DIE[n]}" fill="${DC[n]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><b>?</b></div>`).join("");
+ const ds=[...st.querySelectorAll(".die b")];$("tot").textContent="…";$("calc").textContent="굴리는 중";
+ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let ticks=0;
+ const iv=setInterval(()=>{ds.forEach(d=>d.textContent=r(n));if(++ticks>=(reduce?1:9)){clearInterval(iv);finish()}},90);
+ function finish(){
+  ds.forEach((d,i)=>{d.textContent=res[i];if(n===20&&res[i]===20)d.parentElement.classList.add("crit");if(n===20&&res[i]===1)d.parentElement.classList.add("fumble")});
+  const tot=res.reduce((a,b)=>a+b,0)+mod+(ue?escV:0);const crit=n===20&&k===1&&res[0]===20,fumble=n===20&&k===1&&res[0]===1;
+  $("tot").innerHTML=esc(tot)+(crit?'<span class="tag c">순수 20 치명타</span>':"")+(fumble?'<span class="tag f">순수 1 대실패</span>':"");
+  const parts=[`${k}d${n} [${res.join(", ")}]`];if(mod)parts.push(`${mod>0?"+":"−"} ${Math.abs(mod)}`);if(ue)parts.push(`+ 고조 ${escV}`);
+  const line=parts.join(" ");$("calc").textContent=line+` = ${tot}`;
+  post({kind:"roll",die:n,count:k,rolls:res,mod,esc:ue?escV:0,total:tot,line,why:$("why").value.trim().slice(0,80),crit,fumble}).then(ok=>{if(!ok&&db)$("calc").textContent+=" (기록에 올리지 못함)"});
+  busy=false}
+}
+
+/* ===== 캐릭터 시트 ===== */
+const F=["name","race","cls","lv","hp","rec","init","ac","pd","md","abil","uniq","icons","bg","note"];
+function fillSheet(d){F.forEach(k=>{if(d[k]!=null)$("f_"+k).value=d[k]})}
+try{const sv=JSON.parse(localStorage.getItem("gm13-sheet")||"null");if(sv)fillSheet(sv)}catch(e){}
+$("sheet").addEventListener("submit",async e=>{e.preventDefault();const d={};F.forEach(k=>d[k]=$("f_"+k).value.trim());try{localStorage.setItem("gm13-sheet",JSON.stringify(d))}catch(_){}
+ if(!db||!me){$("sheetS").textContent="이 기기에만 저장했습니다";return}
+ try{await db.collection("chars").doc(me).set({...d,t:Date.now()});$("sheetS").textContent="저장했습니다"}catch(_){$("sheetS").textContent="공유 저장 실패. 연결을 확인하세요"}});
+function renderCards(list){
+ if(!list.length){$("cards").innerHTML='<p class="soft">아직 저장된 캐릭터가 없습니다.</p>';return}
+ $("cards").innerHTML=list.map(c=>`<article class="card"><h3>${esc(c.name||"이름 없음")}</h3><p class="soft">${esc([c.race,c.cls,c.lv?c.lv+"레벨":""].filter(Boolean).join(" · "))}</p>
+ <div class="stats">${[["체력",c.hp],["원기",c.rec],["AC",c.ac],["PD",c.pd],["MD",c.md],["우선권",c.init]].filter(x=>x[1]).map(x=>`<span>${x[0]} ${esc(x[1])}</span>`).join("")}</div>
+ ${c.abil?`<p>${esc(c.abil)}</p>`:""}${c.uniq?`<p><b>특별한 것</b> ${esc(c.uniq)}</p>`:""}${c.icons?`<p><b>표상</b> ${esc(c.icons)}</p>`:""}${c.bg?`<p><b>배경</b> ${esc(c.bg)}</p>`:""}${c.note?`<details><summary>메모</summary><p>${esc(c.note)}</p></details>`:""}</article>`).join("");
+}
+
+
+/* ===== 공유 연결 (Firebase Realtime Database) ===== */
+import("./config.js").then(async({firebaseConfig})=>{
+ const conn=$("conn");
+ const room=decodeURIComponent(location.hash.slice(1));
+ if(!room||room.length<20){conn.textContent="게임방 링크로 들어와 주세요";return}
+ if(!firebaseConfig||!firebaseConfig.databaseURL){conn.textContent="설정 준비 중";return}
+ try{
+  const A=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const D=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+  const app=A.initializeApp(firebaseConfig);const rt=D.getDatabase(app);
+  const R=p=>D.ref(rt,"rooms/"+room+"/"+p);
+  try{me=localStorage.getItem("gm13-uid");if(!me){me="p"+Math.random().toString(36).slice(2,12);localStorage.setItem("gm13-uid",me)}}catch(_){me="p"+Math.random().toString(36).slice(2,12)}
+  db={doc:p=>({set:o=>D.set(R(p),o)}),collection:c=>({doc:id=>({set:o=>D.set(R(c+"/"+id),o)})})};
+  D.onValue(D.ref(rt,".info/connected"),s=>{conn.textContent=s.val()?"함께 연결됨":"연결 끊김, 다시 잇는 중"});
+  D.onValue(R("state/scene"),s=>{if(s.exists()){scene={...scene,...s.val()};draw()}});
+  D.onValue(R("state/empire"),s=>{if(s.exists()){emp={...emp,...s.val()};draw()}});
+  D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){view=v.view==="scene"?"scene":"empire";draw()}});
+  D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
+  D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(120)),s=>{logs=Object.values(s.val()||{});renderFeed()});
+  D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
+  D.onValue(R("chars"),s=>{const o=s.val()||{};const list=Object.entries(o).map(([k,v])=>({...v,_id:k}));renderCards(list);const mine=list.find(c=>c._id===me);if(mine&&!$("f_name").value)fillSheet(mine)});
+ }catch(e){conn.textContent="연결하지 못했습니다";console.error(e)}
+}).catch(()=>{$("conn").textContent="설정 파일이 없습니다"});
+</script>
+</body>
+</html>
