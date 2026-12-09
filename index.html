@@ -6,23 +6,26 @@
 <title>13시대 GM 테이블</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="x-desc" content="여러 명이 링크로 함께 쓰는 판타지 TRPG 테이블. 한글 지명을 얹은 대륙 지도와 GM이 올리는 장면 지도(지역 지도, 교전 구역도)를 함께 보고, 각자 행동을 적고 주사위를 애니메이션으로 굴려 공동 기록에 남기며, 캐릭터 시트를 저장한다. 양피지 지도와 초록 펠트 주사위 판 느낌.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Maplestory";src:url(fonts/Maplestory-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Maplestory";src:url(fonts/Maplestory-Light.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Bazzi";src:url(fonts/Bazzi.otf) format("opentype");font-weight:400 900;font-display:swap}
+@font-face{font-family:"NEXON Lv1 Gothic";src:url(fonts/NEXONLv1GothicLow-Regular.otf) format("opentype");font-weight:400 600;font-display:swap}
+@font-face{font-family:"NEXON Lv1 Gothic";src:url(fonts/NEXONLv1GothicLow-Bold.otf) format("opentype");font-weight:700 900;font-display:swap}
 /* VOICE occasion: 친구들과 둘러앉은 게임 테이블
    IDEA GM 스크린 옆 양피지 지도, 펠트 주사위 판, 공동 진행 기록
    PICTURE 한글 지명 대륙 지도와 손그림풍 장면 지도(말 이동 공유), 굴러가는 주사위
    COLOUR 양피지 #efe3c8, 먹색 #2a1d12, 펠트 초록 #1f4a36, 진홍 #b3261e
-   TYPE Gowun Batang 제목 + Noto Sans KR 본문
+   TYPE 메이플스토리체 제목·GM 서술, 넥슨 Lv1 고딕 본문, 배찌체 주사위 숫자
    LAYOUT 넓은 화면: 지도+기록 2/3, 행동·주사위 1/3, 아래 일행 시트 / 좁은 화면: 세로로 */
 :root{color-scheme:light dark;--bg:light-dark(#efe3c8,#17120c);--paper:light-dark(#f6ecd6,#2a2118);--ink:light-dark(#2a1d12,#eadcc0);--soft:light-dark(#6b5640,#b8a684);--felt:#1f4a36;--felt2:#163a2a;--red:#b3261e;--gold:#c99a2e;--line:light-dark(#cdb892,#4a3c2c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "NEXON Lv1 Gothic",system-ui,sans-serif;overflow-x:clip}
 header{padding:20px max(3vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
-h1{font:700 clamp(28px,4vw,40px)/1.05 "Gowun Batang",serif;margin:0;letter-spacing:-.02em}
-h2{font:700 20px "Gowun Batang",serif;margin:0 0 10px}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Maplestory",sans-serif;margin:0;letter-spacing:-.02em}
+h2{font:700 20px "Maplestory",sans-serif;margin:0 0 10px}
 header p{margin:0;color:var(--soft);font-size:14px}
 #conn{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
 main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:8px max(3vw,16px) 16px;align-items:start}
@@ -30,28 +33,28 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .col{display:grid;gap:16px}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.tabs button{font:600 14px "Noto Sans KR",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button{font:600 14px "NEXON Lv1 Gothic",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fig{position:relative;aspect-ratio:800/518;border-radius:8px;overflow:hidden;background:#e9d9b4}
 .fig svg{cursor:grab}
 .zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:2}
-.zoom button{min-width:40px;height:40px;border-radius:8px;border:1px solid #5a3b22;background:#f6ecd6e6;color:#2a1d12;font:800 18px "Noto Sans KR",sans-serif;cursor:pointer;padding:0 10px}
+.zoom button{min-width:40px;height:40px;border-radius:8px;border:1px solid #5a3b22;background:#f6ecd6e6;color:#2a1d12;font:800 18px "NEXON Lv1 Gothic",sans-serif;cursor:pointer;padding:0 10px}
 .zoom button.rs{font-size:13px}
 .fig.scene{aspect-ratio:800/480}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.scene-t{font:700 22px/1.2 "Gowun Batang",serif;margin:12px 0 4px}
+.scene-t{font:700 22px/1.2 "Maplestory",sans-serif;margin:12px 0 4px}
 .soft{margin:0;color:var(--soft);font-size:14px}
 .chk{font-size:14px;display:inline-flex;gap:6px;align-items:center;margin-top:6px}
 .feed{list-style:none;margin:0;padding:0;max-height:460px;overflow:auto;display:grid;gap:8px}
 .feed li{padding:10px 12px;border-radius:8px;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
-.feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Gowun Batang",serif;font-size:17px}
+.feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Maplestory",sans-serif;font-weight:400;font-size:17px}
 .feed li.roll{border-left:5px solid var(--felt)}
-.feed .who{font-weight:800;font-family:"Noto Sans KR",sans-serif;font-size:14px;margin-right:6px}
+.feed .who{font-weight:800;font-family:"NEXON Lv1 Gothic",sans-serif;font-size:14px;margin-right:6px}
 .feed .tm{color:var(--soft);font-size:13px;float:right;margin-left:8px}
 .feed .num{font-weight:800;color:var(--red)}
 .tray{background:radial-gradient(circle at 50% 35%,#2b6a4c,var(--felt) 55%,var(--felt2));color:#f3ead6;border-radius:10px;padding:14px;border:6px solid #5a3b22;box-shadow:inset 0 0 30px #0008}
 .dice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.dbtn{min-height:50px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:800 17px "Noto Sans KR",sans-serif;cursor:pointer}
+.dbtn{min-height:50px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:400 20px "Bazzi",sans-serif;cursor:pointer}
 .dbtn:hover{background:#ffffff26}
 .dbtn[aria-pressed=true]{background:#f3ead6;color:#1f4a36;border-color:#f3ead6}
 .stage{cursor:pointer;border-radius:10px}
@@ -59,7 +62,7 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .ctl label{font-size:14px;display:flex;align-items:center;gap:6px}
-.tray input{font:16px "Noto Sans KR";padding:6px 8px;border-radius:6px;border:1px solid #ffffff55;background:#0003;color:#fff}
+.tray input{font:16px "NEXON Lv1 Gothic";padding:6px 8px;border-radius:6px;border:1px solid #ffffff55;background:#0003;color:#fff}
 .tray input[type=number]{width:5em}
 .tray input[type=text]{flex:1 1 160px}
 .esc{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -69,23 +72,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .die{position:relative;width:70px;height:70px;display:grid;place-items:center}
 .die svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 2px #0007)}
-.die b{position:relative;font:800 23px "Noto Sans KR",sans-serif;color:#fff;text-shadow:0 1px 2px #0008}
+.die b{position:relative;font:400 25px "Bazzi",sans-serif;color:#fff;text-shadow:0 1px 2px #0008}
 .die.roll{animation:tumble .9s cubic-bezier(.2,.7,.3,1)}
 @keyframes tumble{0%{transform:translate(-60px,-40px) rotate(-260deg) scale(.6)}60%{transform:translate(8px,6px) rotate(20deg) scale(1.08)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.die.roll{animation:none}}
 .die.crit svg path{fill:var(--gold)}.die.fumble{opacity:.55}
-.total{text-align:center;font:800 clamp(34px,6vw,48px)/1 "Noto Sans KR",sans-serif;min-height:48px}
+.total{text-align:center;font:400 clamp(38px,6vw,54px)/1 "Bazzi",sans-serif;min-height:48px}
 .calc{text-align:center;font-size:14px;color:#e6dcc4;min-height:22px}
 .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;margin-left:6px;vertical-align:middle}
 .tag.c{background:var(--gold);color:#2a1d12}.tag.f{background:#000a;color:#fff}
-form textarea,.sheet input,.sheet textarea{width:100%;font:16px "Noto Sans KR",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
+form textarea,.sheet input,.sheet textarea{width:100%;font:16px "NEXON Lv1 Gothic",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
 form textarea{min-height:90px;resize:vertical}
-.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--red);color:#fff;font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--red);color:#fff;font:700 15px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .party{padding:0 max(3vw,16px) 32px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.card h3{font:700 19px "Gowun Batang",serif;margin:0}
+.card h3{font:700 19px "Maplestory",sans-serif;margin:0}
 .stats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .stats span{background:light-dark(#efe3c8,#3a2e20);border-radius:6px;padding:2px 8px;font-size:14px;white-space:nowrap}
 .card p{margin:4px 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -93,7 +96,7 @@ form textarea{min-height:90px;resize:vertical}
 .sheet label{font-size:13px;color:var(--soft);display:grid;gap:2px}
 .sheet .w2{grid-column:span 2}.sheet .w4{grid-column:1/-1}
 @media(max-width:600px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet .w2{grid-column:1/-1}}
-details.panel summary{cursor:pointer;font:700 18px "Gowun Batang",serif}
+details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 </style>
 </head>
 <body>
@@ -197,10 +200,10 @@ const KO=[
 const LEG=[["용 제국",757,20,80,36,15],["대마법사",770,60],["십자군",770,80],["악마술사",770,101],["드워프 왕",770,121],["엘프 여왕",770,141],["황제",770,162],["위대한 황금 비룡",770,184,58,22],["대드루이드",770,203],["리치 왕",770,225],["오크 군주",770,245],["여사제",770,266],["그림자 왕자",770,287,58,22],["셋",770,308],["정착지",770,325],["소읍",770,344],["도시",770,363],["수도",770,381],["요새",770,400],["폐허",770,418],["지옥구멍",770,437],["화산",770,456],["도로",770,475]];
 const ST={land:["#e6d6ad","#2a1d12"],sea:["#24506a","#eef3f4"],wood:["#55602f","#f6eed8"],red:["#d9735f","#fff4ea"]};
 function empire(){
- let h=`${mapUrl?`<image href="${mapUrl}" x="0" y="0" width="800" height="518" preserveAspectRatio="none"/>`:`<rect width="800" height="518" fill="#e9d9b4"/><text x="400" y="259" text-anchor="middle" font-family="Gowun Batang" font-size="22" fill="#6b5640">전도를 불러오는 중입니다</text>`}`;
+ let h=`${mapUrl?`<image href="${mapUrl}" x="0" y="0" width="800" height="518" preserveAspectRatio="none"/>`:`<rect width="800" height="518" fill="#e9d9b4"/><text x="400" y="259" text-anchor="middle" font-family="Maplestory" font-size="22" fill="#6b5640">전도를 불러오는 중입니다</text>`}`;
  if(mapOverlay&&!$("showEn").checked){
-  h+=KO.map(([n,x,y,w,hh,k,r,fs])=>{const[bg,fg]=ST[k];return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" rx="3" fill="${bg}" opacity=".93"/><text y="${fs*.36}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="${fs}" fill="${fg}">${esc(n)}</text></g>`}).join("");
-  h+=LEG.map(([n,x,y,w=58,hh=12,fs])=>`<rect x="${x-w/2+2}" y="${y-hh/2}" width="${w}" height="${hh}" fill="#e8d4b3"/><text x="${x-w/2+4}" y="${y+3}" font-size="${fs||8}" font-weight="700" fill="#2a1d12" font-family="Noto Sans KR">${esc(n)}</text>`).join("");
+  h+=KO.map(([n,x,y,w,hh,k,r,fs])=>{const[bg,fg]=ST[k];return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" rx="3" fill="${bg}" opacity=".93"/><text y="${fs*.36}" text-anchor="middle" font-family="Maplestory" font-weight="700" font-size="${fs}" fill="${fg}">${esc(n)}</text></g>`}).join("");
+  h+=LEG.map(([n,x,y,w=58,hh=12,fs])=>`<rect x="${x-w/2+2}" y="${y-hh/2}" width="${w}" height="${hh}" fill="#e8d4b3"/><text x="${x-w/2+4}" y="${y+3}" font-size="${fs||8}" font-weight="700" fill="#2a1d12" font-family="NEXON Lv1 Gothic">${esc(n)}</text>`).join("");
  }
  return h}
 
@@ -210,7 +213,7 @@ function trees(f){const[x0,y0,w,h,n]=f.map(num);let s="";seed=(x0*31+y0)||7;for(
 function hills(f){const[x0,y0,n]=f.map(num);let s="";seed=(x0+y0*7)||7;for(let i=0;i<Math.min(n,20);i++){const x=x0+i*34+rnd()*10,y=y0+rnd()*20;s+=`<path d="M${x-22} ${y}Q${x} ${y-30} ${x+22} ${y}Z" fill="#c9b07c"/><path d="M${x} ${y-15}Q${x+12} ${y-10} ${x+22} ${y}H${x}Z" fill="#a98f5c"/>`}return s}
 const okPath=p=>/^[MLHVCSQTAZmlhvcsqtaz0-9 .,\-]*$/.test(String(p||""))?String(p):"";
 function place(p){const x=num(p.x),y=num(p.y);
- if(p.t==="label")return `<text x="${x}" y="${y}" text-anchor="middle" font-family="Gowun Batang" font-size="18" font-style="italic" fill="#5a4630">${esc(p.n)}</text>`;
+ if(p.t==="label")return `<text x="${x}" y="${y}" text-anchor="middle" font-family="Maplestory" font-size="18" font-style="italic" fill="#5a4630">${esc(p.n)}</text>`;
  const G={town:`<g fill="#7a4a2a" stroke="#2a1d12" stroke-width="1.5"><rect x="-18" y="-10" width="14" height="12"/><rect x="2" y="-14" width="16" height="16"/><path d="M-20 -10L-11 -20L-2 -10Z M0 -14L10 -25L20 -14Z" fill="#b3261e"/></g>`,
   ruin:`<g stroke="#2a1d12" stroke-width="1.5"><path d="M-10 6V-26L-4 -22L0 -30L5 -24L10 -28V6Z" fill="#9b8e7a"/><path d="M0 6V-30L5 -24L10 -28V6Z" fill="#7d705d"/></g>`,
   cave:`<path d="M-18 6Q-16 -18 0 -20Q16 -18 18 6Z" fill="#7d705d" stroke="#2a1d12" stroke-width="1.5"/><path d="M-8 6Q-6 -8 0 -9Q6 -8 8 6Z" fill="#2a1d12"/>`,
@@ -220,7 +223,7 @@ function place(p){const x=num(p.x),y=num(p.y);
 function sceneSvg(s){
  let h=`<defs><pattern id="pp" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".6" fill="#a08a60" opacity=".35"/></pattern><radialGradient id="vg" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".45"/></radialGradient></defs><rect width="800" height="480" fill="#ead9b2"/><rect width="800" height="480" fill="url(#pp)"/>`;
  if(s.kind==="battle"){
-  h+=(s.zones||[]).map(z=>`<rect x="${num(z.x)}" y="${num(z.y)}" width="${num(z.w)}" height="${num(z.h)}" rx="14" fill="#fff6" stroke="#5a3b22" stroke-width="2" stroke-dasharray="10 6"/><text x="${num(z.x)+num(z.w)/2}" y="${num(z.y)+28}" text-anchor="middle" font-family="Gowun Batang" font-size="20" font-weight="700" fill="#5a3b22">${esc(z.n)}</text>`).join("");
+  h+=(s.zones||[]).map(z=>`<rect x="${num(z.x)}" y="${num(z.y)}" width="${num(z.w)}" height="${num(z.h)}" rx="14" fill="#fff6" stroke="#5a3b22" stroke-width="2" stroke-dasharray="10 6"/><text x="${num(z.x)+num(z.w)/2}" y="${num(z.y)+28}" text-anchor="middle" font-family="Maplestory" font-size="20" font-weight="700" fill="#5a3b22">${esc(z.n)}</text>`).join("");
  }else{
   if(s.sea)h+=`<path d="${okPath(s.sea)}" fill="#8fb3b0"/>`;
   h+=(s.water||[]).map(p=>`<path d="${okPath(p)}" stroke="#6f9bb0" stroke-width="10" fill="none" stroke-linecap="round"/>`).join("");
@@ -235,7 +238,7 @@ function token(t,i){const n=String(t.n||"?");const w=Math.max(44,n.length*13+18)
 /* 공유 상태: state/scene(현재 장면), state/empire(전도 위 일행 표시) */
 let view="empire";
 let scene={kind:"region",title:"장면 준비 중",desc:"게임이 시작되면 GM이 이야기에 맞춰 장면 지도를 올립니다.",tokens:[]};
-let emp={title:"용 제국 전도",desc:"13시대의 무대인 용 제국입니다. 한글 지명은 임시 번역이니 바꾸고 싶은 이름은 GM에게 말해 주세요.",tokens:[]};
+let emp={title:"용 제국 전도",desc:"13시대의 무대인 용 제국입니다.",tokens:[]};
 let db=null,me=null,mapUrl="",mapOverlay=false;
 let vb=[0,0,800,518],vbView=null,pan=null;
 function draw(){
@@ -306,7 +309,7 @@ function d10Geo(){const T=THREE;const v=[0,1,0, 0,-1,0];const h=.105;
 function geo(n){const T=THREE;return n===4?new T.TetrahedronGeometry(1.15):n===6?new T.BoxGeometry(1.35,1.35,1.35):n===8?new T.OctahedronGeometry(1.05):n===10?d10Geo():n===12?new T.DodecahedronGeometry(1.0):new T.IcosahedronGeometry(1.05)}
 function label(txt,crit){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");x.clearRect(0,0,128,128);
  x.fillStyle=crit?"#c99a2e":"#fffaf0";x.beginPath();x.arc(64,64,46,0,7);x.fill();x.lineWidth=5;x.strokeStyle="#2a1d12";x.stroke();
- x.fillStyle="#2a1d12";x.font="800 54px 'Noto Sans KR',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(txt),64,68);return c}
+ x.fillStyle="#2a1d12";x.font="400 56px 'Bazzi',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(txt),64,68);return c}
 function dice3d(st,n,res,done,idle){
  const T=THREE;st.innerHTML="";const W=st.clientWidth||300,H=st.clientHeight||190;
  if(!D3){const rd=new T.WebGLRenderer({antialias:true,alpha:true});rd.setPixelRatio(Math.min(2,devicePixelRatio||1));D3={rd}}
