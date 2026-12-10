@@ -41,7 +41,7 @@ header p{margin:0;color:var(--soft);font-size:14px}
 @media(max-width:700px){.turnbox{margin-left:0}}
 .bgm{display:inline-flex;align-items:center;gap:6px}
 .bgm #bgmV{width:80px;accent-color:var(--red)}
-#bgmB[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+#showOpts[aria-pressed=true],#bgmB[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .bgm .soft{font-size:13px}
 @media(max-width:600px){.bgm #bgmV{display:none}}
 #conn{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
@@ -221,6 +221,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
   <h1>13시대 GM 테이블</h1>
   <span id="conn">연결 중…</span>
   <span class="bgm"><button class="tbtn" id="bgmB" aria-pressed="false" title="배경 음악 켜기/끄기">♪ BGM 꺼짐</button><input id="bgmV" type="range" min="0" max="100" value="50" aria-label="BGM 음량"><span class="soft" id="bgmM"></span></span>
+  <button class="tbtn" id="showOpts" aria-pressed="false" title="GM 서술 끝의 선택지 예시를 보이거나 숨깁니다">선택지 예시 숨김</button>
   <div class="turnbox"><p id="turn" aria-live="polite"><span class="dot"></span><span id="turnT">차례 정보를 기다리는 중입니다</span></p><button class="tbtn" id="turnEdit" aria-expanded="false">차례 바꾸기</button></div>
   <div class="turnpick" id="turnPick" hidden></div>
 </header>
@@ -238,7 +239,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
       <label class="chk" id="enW"><input type="checkbox" id="showEn"> 영문 원본 보기</label>
     </section>
     <section class="panel" aria-label="진행 기록">
-      <div class="acth"><h2>진행 기록</h2><label class="optt"><input type="checkbox" id="showOpts"> 선택지 예시 보기</label></div>
+      <h2>진행 기록</h2>
       <ul class="feed" id="feed"><li>아직 기록이 없습니다. GM의 첫 서술을 기다리는 중입니다.</li></ul>
     </section>
   </div>
@@ -653,8 +654,9 @@ $("askF").addEventListener("submit",async e=>{e.preventDefault();const q=$("askT
  const id=newId(),x={q:q.slice(0,1000),who:myName(),uid:me||"",t:Date.now()};
  try{await db.doc("ask/"+id).set(x);$("askT").value="";$("askS").textContent="질문을 올렸습니다. GM이 답해 드릴게요."}catch(_){$("askS").textContent="올리지 못했습니다. 연결을 확인하세요."}});
 $("askT").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("askF").requestSubmit()}});
-try{if(localStorage.getItem("gm13-opts")==="1"){document.body.classList.add("opts");$("showOpts").checked=true}}catch(_){}
-$("showOpts").onchange=()=>{document.body.classList.toggle("opts",$("showOpts").checked);try{localStorage.setItem("gm13-opts",$("showOpts").checked?"1":"0")}catch(_){}};
+const setOpts=v=>{document.body.classList.toggle("opts",v);$("showOpts").setAttribute("aria-pressed",v);$("showOpts").textContent=v?"선택지 예시 보임":"선택지 예시 숨김";try{localStorage.setItem("gm13-opts",v?"1":"0")}catch(_){}};
+try{setOpts(localStorage.getItem("gm13-opts")==="1")}catch(_){}
+$("showOpts").onclick=()=>setOpts(!document.body.classList.contains("opts"));
 /* ===== 배경 음악 (bgm.js, state/bgm {mood,esc}) ===== */
 let bgm=null,bgmState={mood:"peace",esc:0},bgmMod=null;
 const bgmLabel=()=>{if(!bgmMod)return;$("bgmM").textContent=bgm&&bgm.on?bgmMod.MOOD_NAME[bgmState.mood]+(bgmState.mood==="battle"?" · 고조 "+(bgmState.esc||0):""):""};
