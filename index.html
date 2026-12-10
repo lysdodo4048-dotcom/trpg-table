@@ -79,6 +79,9 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feed .jd .jr{color:light-dark(#9a1f1f,#ff9b8a)}
 .feed .jx{margin-left:4px;padding:0 8px;min-height:24px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:700 12px "NEXON Lv1 Gothic",sans-serif;cursor:pointer;vertical-align:1px}
 .feed .jf{display:block;font-weight:400;font-size:14px;opacity:.9}
+.feed .gmt{font:700 12px "NEXON Lv1 Gothic",sans-serif;color:var(--red);margin-right:6px}
+.feed .spk{font:700 15px "NEXON Lv1 Gothic",sans-serif;color:light-dark(#7a3d00,#ffc47a);margin-right:2px}
+.feed .spk::after{content:":"}
 .feed .rn{display:block;margin:2px 0;padding:4px 10px;border-radius:6px;border:1px dashed var(--line);color:var(--soft);font:400 13.5px/1.5 "NEXON Lv1 Gothic",sans-serif}
 .feed .rn::before{content:"규칙";font-weight:700;margin-right:6px;color:var(--ink);opacity:.7}
 .feed .it{color:light-dark(#8a6a00,#f0c85a);font-weight:700}
@@ -446,7 +449,8 @@ function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span cla
 const fmtGM=t=>{const out=[];let rn=null;
  for(const l of String(t).split("\n")){
   if(/^\s*※/.test(l)){const x=esc(l.replace(/^\s*※\s*/,""));if(rn)rn.push(x);else{rn=[x];out.push(rn)}continue}
-  rn=null;out.push(JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:esc(l))}
+  rn=null;const sp=l.match(/^\s*([^\s:："“”'(]{1,12}(?: [^\s:："“”'(]{1,8})?)\s*[:：]\s*(["“'‘].*)$/);
+  out.push(JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:sp?`<b class="spk">${esc(sp[1])}</b> ${esc(sp[2])}`:esc(l))}
  return out.map(x=>Array.isArray(x)?`<span class="rn">${x.join("\n")}</span>`:x).join("\n")};
 $("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)return;e.stopPropagation();const sp=b.closest(".jd");const k=sp.dataset.jk;
  if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
@@ -470,7 +474,7 @@ function renderFeed(){
  else for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);fresh=x}}
  if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
  $("feed").innerHTML=all.map(x=>{
-  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm">${fmtT(x.t)}</span><span class="who">GM</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span></li>`}
+  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span></li>`}
   if(x.kind==="roll")return `<li class="roll pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
   return `<li class="pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
  const f=$("feed");
