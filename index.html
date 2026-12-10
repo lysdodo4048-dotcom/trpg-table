@@ -594,10 +594,10 @@ function renderCards(list){party=list;renderPick();
 let boons={},memoTimer=null;
 function renderBoons(){
  const list=Object.entries(boons||{}).map(([k,v])=>({...v,_k:k})).sort((a,b)=>num(a.t)-num(b.t));
- const live=list.filter(b=>num(b.left)>0||b.uses==null);
+ const perm=b=>b.uses==null||num(b.uses)===0;const live=list.filter(b=>num(b.left)>0||perm(b));
  $("boonN").textContent=live.length?live.length:"";
- $("boons").innerHTML=list.length?list.map(b=>{const left=b.uses==null?null:num(b.left);const used=left===0;
-  return `<li class="b ${used?"used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${left==null?"":used?'<span class="soft">사용함</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 (남은 횟수 ${left})</button>`}</li>`}).join(""):'<li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li>';
+ $("boons").innerHTML=list.length?list.map(b=>{const left=perm(b)?null:num(b.left);const used=left===0;
+  return `<li class="b ${used?"used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${left==null?'<span class="soft">보유 중</span>':used?'<span class="soft">사용함</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 (남은 횟수 ${left})</button>`}</li>`}).join(""):'<li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li>';
 }
 $("boons").addEventListener("click",async e=>{const b=e.target.closest(".use");if(!b||!db||!me)return;const k=b.dataset.k;const it=boons[k];if(!it)return;
  b.disabled=true;try{await db.doc("boons/"+me+"/"+k).set({...it,left:Math.max(0,num(it.left)-1)});await post({kind:"act",text:`✦ [${it.name}] 사용! ${$("actT").value.trim()?"":"(원하는 효과는 행동 칸에 적어 주세요)"}`})}catch(_){b.disabled=false}});
@@ -614,7 +614,7 @@ $("bRules").onclick=()=>showRules("basic");
 $("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
 /* ===== AI GM 진행 버튼 ===== */
 let gmBusy=null,gmNotes="",boonsAll={},gmReady=false,lastTurn=null;
-import("./gm.js?v=7").then(m=>m.setupGM({
+import("./gm.js?v=8").then(m=>m.setupGM({
  ready:()=>gmReady&&!!db,busy:()=>gmBusy,myName,
  setBusy:v=>db.doc("state/gmbusy").set(v),
  state:()=>({logs,gms,party,scene,esc:escV,boonsAll,gmNotes}),
@@ -629,7 +629,7 @@ function renderAsks(){const L=$("askL");if(!asks.length){L.innerHTML='<li class=
  const atBottom=L.scrollTop+L.clientHeight>=L.scrollHeight-20;
  L.innerHTML=asks.map(x=>`<li class="q" style="--pc:${pcCol(x)}"><span class="qq"><b>${esc(x.who||"누군가")}:</b> ${esc(x.q)}</span>${x.a?`<span class="qa">GM: ${esc(x.a)}</span>`:`<span class="qa wait">GM 답변 대기 중…</span>`}</li>`).join("");
  const w=asks.filter(x=>!x.a).length;$("askN").textContent=w?String(w):"";if(atBottom)L.scrollTop=L.scrollHeight}
-async function answerAsk(id,x){try{const m=await import("./gm.js?v=7");const key=m.getKeyVal();if(!key)return;
+async function answerAsk(id,x){try{const m=await import("./gm.js?v=8");const key=m.getKeyVal();if(!key)return;
  $("askS").textContent="GM이 답을 쓰고 있습니다…";const a=await m.askGM(key,x.q,{logs,gms,party},x.who);
  if(a){await db.doc("ask/"+id).set({...x,a:a.slice(0,3000),at:Date.now()});$("askS").textContent=""}}catch(e){console.error(e);$("askS").textContent="자동 답변을 받지 못했습니다. GM이 직접 답할 때까지 기다려 주세요."}}
 $("askF").addEventListener("submit",async e=>{e.preventDefault();const q=$("askT").value.trim();if(!q)return;if(!db){$("askS").textContent="게임방에 연결된 뒤 물어봐 주세요.";return}

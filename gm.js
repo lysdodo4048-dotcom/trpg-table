@@ -16,7 +16,7 @@ const SYSTEM = `너는 한국어로 13th Age(제13시대) TRPG를 진행하는 G
 - 문체: 생생하지만 간결한 한국어 소설체, 600~1200자 정도. 마지막에 "<이름>, 어떻게 하겠는가?"와 함께 선택지 3~4개(• 로 시작, 마지막은 "그 밖에 원하는 행동")를 준다.
 - 마크다운 제목·표는 쓰지 않는다. 굵게(**)도 쓰지 않는다.
 서술 뒤에 맨 마지막 줄로 아래 형식의 상태 줄을 반드시 붙인다(없으면 빈 배열):
-<<<STATE {"turn":["다음 차례 캐릭터 이름들"] 또는 "all", "boons":[{"to":"캐릭터 이름","name":"아이템/효과 이름","text":"설명","uses":사용횟수(소모품 아니면 0)}]}>>>`;
+<<<STATE {"turn":["다음 차례 캐릭터 이름들"] 또는 "all", "boons"(이번 서술에서 새로 준 것만, 이미 보유한 것은 넣지 말 것):[{"to":"캐릭터 이름","name":"아이템/효과 이름","text":"설명","uses":사용횟수(소모품 아니면 0)}]}>>>`;
 
 const rnd = n => 1 + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * n);
 const pool = () => { const o = {}; for (const [d, k] of [[20, 10], [12, 4], [10, 4], [8, 8], [6, 10], [4, 6]]) o["d" + d] = Array.from({ length: k }, () => rnd(d)); return o };
@@ -149,7 +149,8 @@ export function setupGM(api) {
       else api.setTurn({ mode: "pc", names: (state && Array.isArray(state.turn) && state.turn.length ? state.turn : names), join: [] });
       for (const b of (state && state.boons) || []) {
         const c = st.party.find(p => p.name === b.to) || (st.party.length === 1 ? st.party[0] : null);
-        if (c && b.name) await api.addBoon(c._id, { name: String(b.name), text: String(b.text || ""), uses: +b.uses || 0, left: +b.uses || 0, t: Date.now() });
+        const have = Object.values((st.boonsAll || {})[c && c._id] || {}).some(x => String(x.name || "").replace(/\s/g, "") === String(b.name).replace(/\s/g, ""));
+        if (c && b.name && !have) await api.addBoon(c._id, { name: String(b.name), text: String(b.text || ""), uses: +b.uses || 0, left: +b.uses || 0, t: Date.now() });
       }
       msg.textContent = "GM 서술이 올라왔습니다.";
     } catch (e) {
