@@ -70,6 +70,7 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feed .num{font-weight:800;color:var(--red)}
 .feed .jd{display:inline-block;color:light-dark(#145f7a,#8fd3ef);background:light-dark(#e8f4f8,#13252c);font:700 15px/1.5 "NEXON Lv1 Gothic",sans-serif;padding:1px 6px;border-radius:5px}
 .feed .jd.jq{color:light-dark(#7a3d00,#ffc47a);background:light-dark(#fff1dc,#2e2112)}
+.feed .jd .jv{font-weight:400;opacity:.85}
 .feed .jd .jr{color:light-dark(#9a1f1f,#ff9b8a)}
 .feed .jx{margin-left:4px;padding:0 8px;min-height:24px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:700 12px "NEXON Lv1 Gothic",sans-serif;cursor:pointer;vertical-align:1px}
 .feed .jf{display:block;font-weight:400;font-size:14px;opacity:.9}
@@ -427,11 +428,13 @@ function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span cla
  const m=t.replace(/^[•·\-\*]\s*/,"").match(/^(🎲\s*)?(\[GM ?(판정|굴림)\]\s*|굴림 요청\s*·?\s*)?([^:：]{1,60})[:：]\s*(.+)$/);
  if(m){label=(m[2]&&/굴림 요청/.test(m[2])?"굴림 요청 · ":"")+m[4].trim();det=m[5]}
  const dot=det.split(/\s·\s/);if(dot.length>1){res=dot.pop().trim();det=dot.join(" · ")}
- else{const k=det.search(/[✔✘✖❌⭕]/);if(k>=0){res=det.slice(k).trim();det=det.slice(0,k).trim()}else{const e=det.lastIndexOf("=");if(e>=0){res="= "+det.slice(e+1).trim()}}}
+ else{const k=det.search(/[✔✘✖❌⭕]/);if(k>=0){res=det.slice(k).trim();det=det.slice(0,k).trim()}else{const e=det.lastIndexOf("=");if(e>=0){res=det.slice(e+1).trim().replace(/^\d+\s*/,"")}}}
  if(!label){label=res||t;if(res)res=""}
  const tot=(det.match(/=\s*(\d+)(?!.*=)/)||[])[1];
+ const kdef=x=>x.replace(/\bAC\b/g,"장갑 수준").replace(/\bPD\b/g,"신체 방어").replace(/\bMD\b/g,"정신 방어");
+ const vs=(det.match(/\bvs\.?\s*([^·]+?)\s*(?:·|$)/i)||[])[1];
  const op=jdOpen.has(t);
- return `<span class="jd" data-jk="${esc(t)}">🎲 ${esc(label)}${tot?` → <b>${esc(tot)}</b>`:""}${res?` <b class="jr">${esc(res)}</b>`:""} <button type="button" class="jx" aria-expanded="${op}">${op?"계산 ▾":"계산 ▸"}</button>${op?`<span class="jf">${esc(det)}</span>`:""}</span>`}
+ return `<span class="jd" data-jk="${esc(t)}">🎲 ${esc(label)}${tot?` → <b>${esc(tot)}</b>`:""}${vs?` <span class="jv">vs ${esc(kdef(vs))}</span>`:""}${res?` <b class="jr">${esc(res)}</b>`:""} <button type="button" class="jx" aria-expanded="${op}">${op?"계산 ▾":"계산 ▸"}</button>${op?`<span class="jf">${esc(kdef(det))}</span>`:""}</span>`}
 const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:esc(l)).join("\n");
 $("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)return;e.stopPropagation();const sp=b.closest(".jd");const k=sp.dataset.jk;
  if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
