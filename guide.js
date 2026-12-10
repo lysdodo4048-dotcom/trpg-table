@@ -193,8 +193,8 @@ function view() {
   } else if (S.step === 4) {
     const d = derived();
     h += `<h3>장갑 고르기</h3><p class="soft">${S.cls}이(가) 입을 수 있는 장갑입니다. 공격 불이익이 있으면 모든 공격 굴림에 그만큼 빠집니다.</p>`;
-    h += `<div class="seg">${c.armor.map((a, i) => `<button data-armor="${i}" class="${S.armor === i ? "on" : ""}">${a[0]} (기본 AC ${a[1]}${a[2] ? `, 공격 ${a[2]}` : ""})</button>`).join("")}</div>`;
-    h += `<label class="opt in"><input type="checkbox" id="gShield" ${S.shield ? "checked" : ""}> 방패 들기 (AC +${c.shield[0]}${c.shield[1] ? `, 공격 ${c.shield[1]}` : ""})</label>`;
+    h += `<div class="seg">${c.armor.map((a, i) => `<button data-armor="${i}" class="${S.armor === i ? "on" : ""}">${a[0]} (기본 장갑 수준 ${a[1]}${a[2] ? `, 공격 ${a[2]}` : ""})</button>`).join("")}</div>`;
+    h += `<label class="opt in"><input type="checkbox" id="gShield" ${S.shield ? "checked" : ""}> 방패 들기 (장갑 수준 +${c.shield[0]}${c.shield[1] ? `, 공격 ${c.shield[1]}` : ""})</label>`;
     h += statBox(d);
     h += nav(true);
   } else if (S.step === 5) {
@@ -225,7 +225,7 @@ function view() {
   root.querySelector(".gbody").innerHTML = h;
 }
 function statBox(d) {
-  return `<div class="statbox"><div><small>체력</small><b>${d.hp}</b><i>(${CLS[S.cls].hp} + 건강 ${sg(d.m[1])}) × 3</i></div><div><small>AC</small><b>${d.ac}</b><i>장갑 + 건강·재주·통찰 중간값 + 1</i></div><div><small>PD</small><b>${d.pd}</b><i>${CLS[S.cls].pd} + 근력·건강·재주 중간값 + 1</i></div><div><small>MD</small><b>${d.md}</b><i>${CLS[S.cls].md} + 지능·통찰·매력 중간값 + 1</i></div><div><small>우선권</small><b>${sg(d.init)}</b><i>재주 ${sg(d.m[2])} + 1</i></div><div><small>원기</small><b>${d.rec}</b><i>회복 주사위 ${d.rd}</i></div></div>${d.pen ? `<p class="neg">장갑·방패 때문에 공격 굴림 ${d.pen}</p>` : ""}`;
+  return `<div class="statbox"><div><small>체력</small><b>${d.hp}</b><i>(${CLS[S.cls].hp} + 건강 ${sg(d.m[1])}) × 3</i></div><div><small>장갑 수준(AC)</small><b>${d.ac}</b><i>장갑 + 건강·재주·통찰 중간값 + 1</i></div><div><small>신체 방어(PD)</small><b>${d.pd}</b><i>${CLS[S.cls].pd} + 근력·건강·재주 중간값 + 1</i></div><div><small>정신 방어(MD)</small><b>${d.md}</b><i>${CLS[S.cls].md} + 지능·통찰·매력 중간값 + 1</i></div><div><small>우선권</small><b>${sg(d.init)}</b><i>재주 ${sg(d.m[2])} + 1</i></div><div><small>원기</small><b>${d.rec}</b><i>회복 주사위 ${d.rd}</i></div></div>${d.pen ? `<p class="neg">장갑·방패 때문에 공격 굴림 ${d.pen}</p>` : ""}`;
 }
 
 function fill() {
