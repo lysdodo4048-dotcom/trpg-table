@@ -443,7 +443,11 @@ function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span cla
  const vs=(det.match(/\bvs\.?\s*([^·]+?)\s*(?:·|$)/i)||[])[1];
  const op=jdOpen.has(t);
  return `<span class="jd" data-jk="${esc(t)}">🎲 ${esc(label)}${tot?` → <b>${esc(tot)}</b>`:""}${vs?` <span class="jv">vs ${esc(kdef(vs))}</span>`:""}${res?` <b class="jr">${esc(res)}</b>`:""} <button type="button" class="jx" aria-expanded="${op}">${op?"계산 ▾":"계산 ▸"}</button>${op?`<span class="jf">${esc(kdef(det))}</span>`:""}</span>`}
-const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:/^\s*※/.test(l)?`<span class="rn">${esc(l.replace(/^\s*※\s*/,""))}</span>`:esc(l)).join("\n");
+const fmtGM=t=>{const out=[];let rn=null;
+ for(const l of String(t).split("\n")){
+  if(/^\s*※/.test(l)){const x=esc(l.replace(/^\s*※\s*/,""));if(rn)rn.push(x);else{rn=[x];out.push(rn)}continue}
+  rn=null;out.push(JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:esc(l))}
+ return out.map(x=>Array.isArray(x)?`<span class="rn">${x.join("\n")}</span>`:x).join("\n")};
 $("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)return;e.stopPropagation();const sp=b.closest(".jd");const k=sp.dataset.jk;
  if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
  const tmp=document.createElement("div");tmp.innerHTML=jdLine(k);sp.replaceWith(tmp.firstChild)},true);
