@@ -39,6 +39,11 @@ header p{margin:0;color:var(--soft);font-size:14px}
 .turnpick button{min-height:38px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 14px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
 .turnpick button.on{background:var(--ink);color:var(--bg)}
 @media(max-width:700px){.turnbox{margin-left:0}}
+.bgm{display:inline-flex;align-items:center;gap:6px}
+.bgm #bgmV{width:80px;accent-color:var(--red)}
+#bgmB[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.bgm .soft{font-size:13px}
+@media(max-width:600px){.bgm #bgmV{display:none}}
 #conn{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
 main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:8px max(3vw,16px) 16px;align-items:start}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
@@ -208,6 +213,7 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 <header>
   <h1>13시대 GM 테이블</h1>
   <span id="conn">연결 중…</span>
+  <span class="bgm"><button class="tbtn" id="bgmB" aria-pressed="false" title="배경 음악 켜기/끄기">♪ BGM 꺼짐</button><input id="bgmV" type="range" min="0" max="100" value="50" aria-label="BGM 음량"><span class="soft" id="bgmM"></span></span>
   <div class="turnbox"><p id="turn" aria-live="polite"><span class="dot"></span><span id="turnT">차례 정보를 기다리는 중입니다</span></p><button class="tbtn" id="turnEdit" aria-expanded="false">차례 바꾸기</button></div>
   <div class="turnpick" id="turnPick" hidden></div>
 </header>
@@ -505,7 +511,7 @@ $("act").addEventListener("submit",async e=>{e.preventDefault();const t=$("actT"
 const DIE={4:"M37 6L70 66H4Z",6:"M10 10H64V64H10Z",8:"M37 3L70 37L37 71L4 37Z",10:"M37 3L70 30L37 71L4 30Z",12:"M37 3L70 27L58 68H16L4 27Z",20:"M37 2L69 20V54L37 72L5 54V20Z"};
 const DC={4:"#7b3fa0",6:"#2a5fa8",8:"#1f7a5a",10:"#c0661a",12:"#6b4a2a",20:"#b3261e"};
 $("dice").innerHTML=[4,6,8,10,12,20].map(n=>`<button class="dbtn" data-n="${n}">d${n}</button>`).join("");
-let escV=0;const setEsc=v=>{escV=Math.max(0,Math.min(6,v));$("escV").textContent=escV};
+let escV=0;const setEsc=(v,fromNet)=>{escV=Math.max(0,Math.min(6,v));$("escV").textContent=escV;if(!fromNet&&db&&bgmState.mood==="battle")db.doc("state/bgm").set({...bgmState,esc:escV}).catch(()=>{})};
 $("escM").onclick=()=>setEsc(escV-1);$("escP").onclick=()=>setEsc(escV+1);
 const r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n+1};
 let busy=false;
@@ -633,6 +639,15 @@ $("askF").addEventListener("submit",async e=>{e.preventDefault();const q=$("askT
  const id=newId(),x={q:q.slice(0,1000),who:myName(),uid:me||"",t:Date.now()};
  try{await db.doc("ask/"+id).set(x);$("askT").value="";$("askS").textContent="질문을 올렸습니다. GM이 답해 드릴게요."}catch(_){$("askS").textContent="올리지 못했습니다. 연결을 확인하세요."}});
 $("askT").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("askF").requestSubmit()}});
+/* ===== 배경 음악 (bgm.js, state/bgm {mood,esc}) ===== */
+let bgm=null,bgmState={mood:"peace",esc:0},bgmMod=null;
+const bgmLabel=()=>{if(!bgmMod)return;$("bgmM").textContent=bgm&&bgm.on?bgmMod.MOOD_NAME[bgmState.mood]+(bgmState.mood==="battle"?" · 고조 "+(bgmState.esc||0):""):""};
+async function bgmLoad(){if(!bgmMod){bgmMod=await import("./bgm.js?v=1");bgm=bgmMod.createBGM();bgm.volume(+$("bgmV").value/100)}bgm.set(bgmState.mood,bgmState.esc)}
+async function bgmOn(v){try{await bgmLoad();if(v)await bgm.start();else bgm.stop();$("bgmB").setAttribute("aria-pressed",v);$("bgmB").textContent=v?"♪ BGM 켜짐":"♪ BGM 꺼짐";try{localStorage.setItem("gm13-bgm",v?"1":"0")}catch(_){}bgmLabel()}catch(e){console.error(e)}}
+$("bgmB").onclick=()=>bgmOn(!(bgm&&bgm.on));
+$("bgmV").oninput=()=>{if(bgm)bgm.volume(+$("bgmV").value/100);try{localStorage.setItem("gm13-bgmv",$("bgmV").value)}catch(_){}};
+try{const v=localStorage.getItem("gm13-bgmv");if(v)$("bgmV").value=v;if(localStorage.getItem("gm13-bgm")==="1"){const go=()=>{removeEventListener("pointerdown",go);bgmOn(true)};addEventListener("pointerdown",go)}}catch(_){}
+function bgmApply(v){bgmState={mood:(v&&v.mood)||"peace",esc:+(v&&v.esc)||0};if(bgmState.mood==="battle"&&bgmState.esc!==escV)setEsc(bgmState.esc,true);if(bgm)bgm.set(bgmState.mood,bgmState.esc);bgmLabel()}
 /* ===== 공유 연결 (Firebase Realtime Database) ===== */
 import("./config.js").then(async({firebaseConfig})=>{
  const conn=$("conn");
@@ -656,6 +671,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
   D.onValue(R("state/turn"),s=>{turn=s.val();if(turn&&turn.mode!=="gm")lastTurn=turn;renderTurn()});
   D.onValue(D.query(R("ask"),D.orderByChild("t"),D.limitToLast(40)),s=>{asks=Object.values(s.val()||{}).sort((a,b)=>num(a.t)-num(b.t));renderAsks()});
+  D.onValue(R("state/bgm"),s=>bgmApply(s.val()));
   D.onValue(R("state/gmreq"),s=>{gmReq=s.val();gmCb()});
   D.onValue(R("state/gmwatch"),s=>{gmWatch=s.val();gmCb()});
   gmReady=true;
