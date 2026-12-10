@@ -71,14 +71,18 @@ export function createBGM() {
     [o, o2, lfo].forEach(x => { x.start(t); x.stop(t + dur + 0.2) });
   }
   // 뿔나팔/관: 톱니파 + 필터 열림
-  function horn(f, t, dur, gain = 0.06) {
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), g3 = ctx.createGain();
-    o.type = "sawtooth"; o2.type = "sawtooth"; o.frequency.value = f; o2.frequency.value = f; o2.detune.value = 7;
-    o3.type = "square"; o3.frequency.value = f * 2; g3.gain.value = 0.35; o3.connect(g3).connect(lp); o3.start(t); o3.stop(t + dur + 0.3);
-    lp.type = "lowpass"; lp.Q.value = 2; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(2600, t + 0.12); lp.frequency.linearRampToValueAtTime(1500, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.08); g.gain.setValueAtTime(gain, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.25);
-    o.connect(lp); o2.connect(lp); lp.connect(g); route(g, 0.5, 0.1);
-    [o, o2].forEach(x => { x.start(t); x.stop(t + dur + 0.3) });
+  function horn(f, t, dur, gain = 0.06) { // 부드러운 금관: 사인 몸통 + 걸러낸 톱니 + 비브라토
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), body = ctx.createOscillator();
+    const lp = ctx.createBiquadFilter(), g = ctx.createGain(), gb = ctx.createGain(), gs = ctx.createGain();
+    o.type = "sawtooth"; o2.type = "sawtooth"; body.type = "sine";
+    [o, o2, body].forEach(x => x.frequency.value = f); o2.detune.value = 9; o.detune.value = -5;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 4.6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.008, t + 0.4);
+    lfo.connect(lg); [o, o2, body].forEach(x => lg.connect(x.frequency));
+    lp.type = "lowpass"; lp.Q.value = 0.6; lp.frequency.setValueAtTime(350, t); lp.frequency.linearRampToValueAtTime(1100, t + 0.18); lp.frequency.linearRampToValueAtTime(800, t + dur);
+    gs.gain.value = 0.45; gb.gain.value = 0.8;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.12); g.gain.setValueAtTime(gain * 0.85, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.35);
+    o.connect(lp); o2.connect(lp); lp.connect(gs).connect(g); body.connect(gb).connect(g); route(g, 0.6, 0.1);
+    [o, o2, body, lfo].forEach(x => { x.start(t); x.stop(t + dur + 0.45) });
   }
   function noiseBuf(dur) { const n = Math.max(1, Math.floor(ctx.sampleRate * dur)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b }
   function breath(t, dur, gain) {
@@ -102,11 +106,11 @@ export function createBGM() {
   function startDrone() {
     stopDrone();
     const c = CFG[mood], t = ctx.currentTime;
-    const amt = { peace: 0.035, road: 0.04, tension: 0.05, battle: 0.045, victory: 0.035, sorrow: 0.03 }[mood];
+    const amt = { peace: 0.022, road: 0.026, tension: 0.04, battle: 0.03, victory: 0.022, sorrow: 0.02 }[mood];
     [[c.root - 12, 0], [c.root - 5, 4], ...(mood === "tension" ? [[c.root - 11, -3]] : [])].forEach(([m, det]) => {
       const o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
       o.type = "sawtooth"; o.frequency.value = hz(m); o.detune.value = det;
-      bp.type = "bandpass"; bp.frequency.value = mood === "tension" ? 500 : 900; bp.Q.value = 1.4;
+      bp.type = "lowpass"; bp.frequency.value = mood === "tension" ? 380 : 650; bp.Q.value = 0.5;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amt, t + 2.5);
       o.connect(bp).connect(g); route(g, 0.5); o.start(t);
       droneNodes.push({ o, g });
