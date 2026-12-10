@@ -58,14 +58,21 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .scene-t{font:700 22px/1.2 "Maplestory",sans-serif;margin:12px 0 4px}
 .soft{margin:0;color:var(--soft);font-size:14px}
 .chk{font-size:14px;display:inline-flex;gap:6px;align-items:center;margin-top:6px}
-.feed{list-style:none;margin:0;padding:0;max-height:460px;overflow:auto;display:grid;gap:8px}
+.feed{position:relative;list-style:none;margin:0;padding:0;max-height:460px;overflow:auto;display:grid;gap:8px}
 .feed li{padding:10px 12px;border-radius:8px;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 .feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Maplestory",sans-serif;font-weight:400;font-size:17px}
 .feed li.roll{border-left:5px solid var(--felt)}
+.feed li.pc{border-left:5px solid var(--pc);background:color-mix(in srgb,var(--pc) 7%,transparent)}
+.feed li.pc .who{color:var(--pc)}
 .feed .who{font-weight:800;font-family:"NEXON Lv1 Gothic",sans-serif;font-size:14px;margin-right:6px}
 .feed .who::after{content:":"}
 .feed .tm{color:var(--soft);font-size:13px;float:right;margin-left:8px}
 .feed .num{font-weight:800;color:var(--red)}
+.feed li.gm.new{box-shadow:0 0 0 2px var(--red) inset}
+.feed li.gm.new::before{content:"새 서술";display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font:700 12px "NEXON Lv1 Gothic",sans-serif;vertical-align:2px}
+.feed li.gm.typing{cursor:pointer}
+.feed li.gm.typing .gtx::after{content:"▍";animation:blink 1s steps(1) infinite;color:var(--red)}
+@keyframes blink{50%{opacity:0}}
 .tray{background:radial-gradient(circle at 50% 35%,#2b6a4c,var(--felt) 55%,var(--felt2));color:#f3ead6;border-radius:10px;padding:14px;border:6px solid #5a3b22;box-shadow:inset 0 0 30px #0008}
 .dice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dbtn{min-height:50px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:400 20px "Bazzi",sans-serif;cursor:pointer}
@@ -398,14 +405,30 @@ svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;con
 /* ===== 기록 ===== */
 let logs=[],gms=[];
 const fmtT=t=>{const d=new Date(num(t));return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+/* 새 GM 서술은 한 글자씩 나타나고, 그 서술의 처음으로 스크롤합니다. 서술을 누르면 바로 다 보입니다. */
+let gmSeen=null,typ=null,newT=null;const TYPE_MS=28,TYPE_N=2;
+const reduceMo=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function typeStep(){if(!typ)return;typ.n=Math.min(typ.full.length,typ.n+TYPE_N);const li=$("feed").querySelector(`li[data-gt="${typ.t}"]`);
+ if(li){li.querySelector(".gtx").textContent=typ.full.slice(0,typ.n);const f=$("feed");const lb=li.offsetTop+li.offsetHeight;if(lb>f.scrollTop+f.clientHeight)f.scrollTop=Math.min(li.offsetTop,lb-f.clientHeight)}
+ if(typ.n>=typ.full.length){typ=null;if(li)li.classList.remove("typing")}else typ.h=setTimeout(typeStep,TYPE_MS)}
+function skipType(){if(!typ)return;clearTimeout(typ.h);typ.n=typ.full.length-TYPE_N;typeStep()}
+$("feed").addEventListener("click",e=>{if(e.target.closest("li.typing"))skipType()});
+const PCC=["#2f6fb0","#3d8a4f","#8a55c4","#1f8f8f","#d07a1a","#c0508e","#9c8a20","#4f62c8"];
+const pcCol=x=>{const k=String(x.uid||x.who||"");let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return PCC[h%PCC.length]};
 function renderFeed(){
  const all=[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t)).slice(-150);
  if(!all.length)return;
+ const gts=gms.map(x=>num(x.t));let fresh=null;
+ if(gmSeen===null)gmSeen=new Set(gts);
+ else for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);fresh=x}}
+ if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
  $("feed").innerHTML=all.map(x=>{
-  if(x.src==="gm")return `<li class="gm"><span class="tm">${fmtT(x.t)}</span><span class="who">GM</span>${esc(x.text)}</li>`;
-  if(x.kind==="roll")return `<li class="roll"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
-  return `<li><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
- const f=$("feed");f.scrollTop=f.scrollHeight;
+  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm">${fmtT(x.t)}</span><span class="who">GM</span><span class="gtx">${esc(on?typ.full.slice(0,typ.n):x.text)}</span></li>`}
+  if(x.kind==="roll")return `<li class="roll pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
+  return `<li class="pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
+ const f=$("feed");
+ if(fresh){const li=f.querySelector(`li[data-gt="${newT}"]`);if(li)f.scrollTop=li.offsetTop-4;if(typ)typ.h=setTimeout(typeStep,TYPE_MS)}
+ else if(!typ)f.scrollTop=f.scrollHeight;
 }
 const myName=()=>$("f_name").value.trim()||"이름 없는 모험가";
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
