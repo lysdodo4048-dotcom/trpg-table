@@ -68,6 +68,8 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feed .who::after{content:":"}
 .feed .tm{color:var(--soft);font-size:13px;float:right;margin-left:8px}
 .feed .num{font-weight:800;color:var(--red)}
+.feed .jd{display:inline-block;color:light-dark(#145f7a,#8fd3ef);background:light-dark(#e8f4f8,#13252c);font:700 15px/1.5 "NEXON Lv1 Gothic",sans-serif;padding:1px 6px;border-radius:5px}
+.feed .it{color:light-dark(#8a6a00,#f0c85a);font-weight:700}
 .feed li.gm.new{box-shadow:0 0 0 2px var(--red) inset}
 .feed li.gm.new::before{content:"새 서술";display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font:700 12px "NEXON Lv1 Gothic",sans-serif;vertical-align:2px}
 .feed li.gm.typing{cursor:pointer}
@@ -418,10 +420,12 @@ svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;con
 let logs=[],gms=[];
 const fmtT=t=>{const d=new Date(num(t));return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 /* 새 GM 서술은 한 글자씩 나타나고, 그 서술의 처음으로 스크롤합니다. 서술을 누르면 바로 다 보입니다. */
+const JD=/^\s*(🎲|\[GM ?(판정|굴림)\]|d\d+\s*[=(]|→)|굴림 요청/;
+const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?`<span class="jd">${esc(l)}</span>`:/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:esc(l)).join("\n");
 let gmSeen=null,typ=null,newT=null;const TYPE_MS=28,TYPE_N=2;
 const reduceMo=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function typeStep(){if(!typ)return;typ.n=Math.min(typ.full.length,typ.n+TYPE_N);const li=$("feed").querySelector(`li[data-gt="${typ.t}"]`);
- if(li){li.querySelector(".gtx").textContent=typ.full.slice(0,typ.n);const f=$("feed");const lb=li.offsetTop+li.offsetHeight;if(lb>f.scrollTop+f.clientHeight)f.scrollTop=Math.min(li.offsetTop,lb-f.clientHeight)}
+ if(li){li.querySelector(".gtx").innerHTML=fmtGM(typ.full.slice(0,typ.n));const f=$("feed");const lb=li.offsetTop+li.offsetHeight;if(lb>f.scrollTop+f.clientHeight)f.scrollTop=Math.min(li.offsetTop,lb-f.clientHeight)}
  if(typ.n>=typ.full.length){typ=null;if(li)li.classList.remove("typing")}else typ.h=setTimeout(typeStep,TYPE_MS)}
 function skipType(){if(!typ)return;clearTimeout(typ.h);typ.n=typ.full.length-TYPE_N;typeStep()}
 $("feed").addEventListener("click",e=>{if(e.target.closest("li.typing"))skipType()});
@@ -435,7 +439,7 @@ function renderFeed(){
  else for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);fresh=x}}
  if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
  $("feed").innerHTML=all.map(x=>{
-  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm">${fmtT(x.t)}</span><span class="who">GM</span><span class="gtx">${esc(on?typ.full.slice(0,typ.n):x.text)}</span></li>`}
+  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm">${fmtT(x.t)}</span><span class="who">GM</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span></li>`}
   if(x.kind==="roll")return `<li class="roll pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
   return `<li class="pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
  const f=$("feed");
