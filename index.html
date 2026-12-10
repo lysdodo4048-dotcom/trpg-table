@@ -419,10 +419,12 @@ svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;con
 let logs=[],gms=[];
 const fmtT=t=>{const d=new Date(num(t));return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 /* 새 GM 서술은 한 글자씩 나타나고, 그 서술의 처음으로 스크롤합니다. 서술을 누르면 바로 다 보입니다. */
-const JD=/^\s*(🎲|\[GM ?(판정|굴림)\]|d\d+\s*[=(]|→)|굴림 요청/;
+const JD=/^\s*(🎲|\[GM ?(판정|굴림)\]|d\d+\s*[=(]|→)|굴림 요청|\bd\d+\s*\(\s*\d+|\bd\d+\s*=\s*\d+/;
+const HASF=/\bd\d+\s*[(=]|[=]\s*\d+/;
 const jdOpen=new Set();
-function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span class="jd jq">${esc(t)}</span>`;let label="",det=t,res="";
- const m=t.match(/^(🎲\s*)?(\[GM ?(판정|굴림)\]\s*|굴림 요청\s*·?\s*)?([^:：]{1,60})[:：]\s*(.+)$/);
+function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span class="jd jq">${esc(t)}</span>`;
+ if(!HASF.test(t))return `<span class="jd">🎲 ${esc(t.replace(/^[🎲\s]+/u,"").replace(/^\[GM ?(판정|굴림)\]\s*/,""))}</span>`;let label="",det=t,res="";
+ const m=t.replace(/^[•·\-\*]\s*/,"").match(/^(🎲\s*)?(\[GM ?(판정|굴림)\]\s*|굴림 요청\s*·?\s*)?([^:：]{1,60})[:：]\s*(.+)$/);
  if(m){label=(m[2]&&/굴림 요청/.test(m[2])?"굴림 요청 · ":"")+m[4].trim();det=m[5]}
  const dot=det.split(/\s·\s/);if(dot.length>1){res=dot.pop().trim();det=dot.join(" · ")}
  else{const k=det.search(/[✔✘✖❌⭕]/);if(k>=0){res=det.slice(k).trim();det=det.slice(0,k).trim()}else{const e=det.lastIndexOf("=");if(e>=0){res="= "+det.slice(e+1).trim()}}}
