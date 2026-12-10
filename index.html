@@ -614,7 +614,7 @@ $("bRules").onclick=()=>showRules("basic");
 $("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
 /* ===== AI GM 진행 버튼 ===== */
 let gmBusy=null,gmNotes="",boonsAll={},gmReady=false,lastTurn=null;
-import("./gm.js?v=8").then(m=>m.setupGM({
+import("./gm.js?v=9").then(m=>m.setupGM({
  ready:()=>gmReady&&!!db,busy:()=>gmBusy,myName,
  setBusy:v=>db.doc("state/gmbusy").set(v),
  state:()=>({logs,gms,party,scene,esc:escV,boonsAll,gmNotes}),
@@ -629,7 +629,7 @@ function renderAsks(){const L=$("askL");if(!asks.length){L.innerHTML='<li class=
  const atBottom=L.scrollTop+L.clientHeight>=L.scrollHeight-20;
  L.innerHTML=asks.map(x=>`<li class="q" style="--pc:${pcCol(x)}"><span class="qq"><b>${esc(x.who||"누군가")}:</b> ${esc(x.q)}</span>${x.a?`<span class="qa">GM: ${esc(x.a)}</span>`:`<span class="qa wait">GM 답변 대기 중…</span>`}</li>`).join("");
  const w=asks.filter(x=>!x.a).length;$("askN").textContent=w?String(w):"";if(atBottom)L.scrollTop=L.scrollHeight}
-async function answerAsk(id,x){try{const m=await import("./gm.js?v=8");const key=m.getKeyVal();if(!key)return;
+async function answerAsk(id,x){try{const m=await import("./gm.js?v=9");const key=m.getKeyVal();if(!key)return;
  $("askS").textContent="GM이 답을 쓰고 있습니다…";const a=await m.askGM(key,x.q,{logs,gms,party},x.who);
  if(a){await db.doc("ask/"+id).set({...x,a:a.slice(0,3000),at:Date.now()});$("askS").textContent=""}}catch(e){console.error(e);$("askS").textContent="자동 답변을 받지 못했습니다. GM이 직접 답할 때까지 기다려 주세요."}}
 $("askF").addEventListener("submit",async e=>{e.preventDefault();const q=$("askT").value.trim();if(!q)return;if(!db){$("askS").textContent="게임방에 연결된 뒤 물어봐 주세요.";return}

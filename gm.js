@@ -65,24 +65,31 @@ async function callGemini(key, prompt, note, system = SYSTEM) {
   let list = await geminiModels(key);
   if (saved && list.includes(saved)) list = [saved, ...list.filter(n => n !== saved)];
   let last = null;
-  for (const model of list.slice(0, 6)) {
-    note("GM이 다음 장면을 쓰고 있습니다… (" + model + ")");
-    const r = await fetch(GURL + "models/" + model + ":generateContent", {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 16384 } }),
-    });
-    if (r.ok) {
-      const j = await r.json();
-      const c = (j.candidates || [])[0];
-      const t = ((c && c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
-      if (t.trim()) { try { localStorage.setItem(GM_MODEL, model) } catch (_) { } return t }
-      last = new Error("빈 응답 (" + ((c && c.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || "?") + ")");
-    } else {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (const model of list.slice(0, 8)) {
+    for (let tryN = 0; tryN < 3; tryN++) {
+      note("GM이 다음 장면을 쓰고 있습니다… (" + model + (tryN ? `, 다시 시도 ${tryN}` : "") + ")");
+      const r = await fetch(GURL + "models/" + model + ":generateContent", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 16384 } }),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        const c = (j.candidates || [])[0];
+        const t = ((c && c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
+        if (t.trim()) { try { localStorage.setItem(GM_MODEL, model) } catch (_) { } return t }
+        last = new Error("빈 응답 (" + ((c && c.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || "?") + ")");
+        break;
+      }
       last = new Error("Gemini 오류 " + r.status + ": " + clip(await r.text(), 100)); last.status = r.status;
       if (r.status === 400 && /API key/i.test(last.message)) throw last;
       if (r.status === 401 || r.status === 403) throw last;
+      if (r.status === 503 || r.status === 500) { await wait(2000 * (tryN + 1)); continue }
+      break; // 429(한도) 등은 바로 다음 모델로
     }
   }
+  if (last && (last.status === 503 || last.status === 500)) last.message = "구글 서버가 지금 붐빕니다(503). 1~2분 뒤 다시 눌러 주세요.";
+  if (last && last.status === 429) last.message = "오늘 무료 사용량 한도에 닿았습니다(429). 잠시 뒤나 내일 다시 눌러 주세요.";
   throw last || new Error("쓸 수 있는 Gemini 모델을 찾지 못했습니다.");
 }
 async function callClaude(key, prompt, system = SYSTEM) {
