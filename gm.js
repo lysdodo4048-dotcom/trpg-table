@@ -156,7 +156,8 @@ export function setupGM(api) {
       else api.setTurn({ mode: "pc", names: (state && Array.isArray(state.turn) && state.turn.length ? state.turn : names), join: [] });
       for (const b of (state && state.boons) || []) {
         const c = st.party.find(p => p.name === b.to) || (st.party.length === 1 ? st.party[0] : null);
-        const have = Object.values((st.boonsAll || {})[c && c._id] || {}).some(x => String(x.name || "").replace(/\s/g, "") === String(b.name).replace(/\s/g, ""));
+        const nm = v => String(v || "").replace(/\([^)]*\)/g, "").replace(/\s/g, "");
+        const have = Object.values((st.boonsAll || {})[c && c._id] || {}).some(x => { const a = nm(x.name), z = nm(b.name); return a && z && (a === z || a.startsWith(z) || z.startsWith(a)) });
         if (c && b.name && !have) await api.addBoon(c._id, { name: String(b.name), text: String(b.text || ""), uses: +b.uses || 0, left: +b.uses || 0, t: Date.now() });
       }
       msg.textContent = "GM 서술이 올라왔습니다.";
