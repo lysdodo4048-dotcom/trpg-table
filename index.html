@@ -43,6 +43,7 @@ header p{margin:0;color:var(--soft);font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:8px max(3vw,16px) 16px;align-items:start}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .col{display:grid;gap:16px}
+@media(min-width:861px){main>.col:last-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .tabs button{font:600 14px "NEXON Lv1 Gothic",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
