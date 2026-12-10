@@ -139,6 +139,9 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
 .btn.gmgo{background:#2f5d3a}
+.optt{font-size:13px;color:var(--soft);display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.feed .opt{display:none}
+body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
 .acth{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.acth h2{margin:0;margin-right:auto}
 .gmdot{font:700 13px "NEXON Lv1 Gothic",sans-serif;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
 .gmdot::before{content:"●";margin-right:5px}
@@ -235,7 +238,7 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
       <label class="chk" id="enW"><input type="checkbox" id="showEn"> 영문 원본 보기</label>
     </section>
     <section class="panel" aria-label="진행 기록">
-      <h2>진행 기록</h2>
+      <div class="acth"><h2>진행 기록</h2><label class="optt"><input type="checkbox" id="showOpts"> 선택지 예시 보기</label></div>
       <ul class="feed" id="feed"><li>아직 기록이 없습니다. GM의 첫 서술을 기다리는 중입니다.</li></ul>
     </section>
   </div>
@@ -447,12 +450,14 @@ function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span cla
  const vs=(det.match(/\bvs\.?\s*([^·]+?)\s*(?:·|$)/i)||[])[1];
  const op=jdOpen.has(t);
  return `<span class="jd" data-jk="${esc(t)}">🎲 ${esc(label)}${tot?` → <b>${esc(tot)}</b>`:""}${vs?` <span class="jv">vs ${esc(kdef(vs))}</span>`:""}${res?` <b class="jr">${esc(res)}</b>`:""} <button type="button" class="jx" aria-expanded="${op}">${op?"계산 ▾":"계산 ▸"}</button>${op?`<span class="jf">${esc(kdef(det))}</span>`:""}</span>`}
-const fmtGM=t=>{const out=[];let rn=null;
+const fmtGM=t=>{const out=[];let rn=null,op=null;
  for(const l of String(t).split("\n")){
-  if(/^\s*※/.test(l)){const x=esc(l.replace(/^\s*※\s*/,""));if(rn)rn.push(x);else{rn=[x];out.push(rn)}continue}
-  rn=null;const sp=l.match(/^\s*([^\s:："“”'(]{1,12}(?: [^\s:："“”'(]{1,8})?)\s*[:：]\s*(["“'‘].*)$/);
+  if(/^\s*※/.test(l)){op=null;const x=esc(l.replace(/^\s*※\s*/,""));if(rn)rn.push(x);else{rn=[x];out.push(rn)}continue}
+  rn=null;
+  if(/^\s*[•·]\s/.test(l)&&!JD.test(l)){const x=esc(l.trim());if(op)op.push(x);else{op=[x];op.opt=1;out.push(op)}continue}
+  op=null;const sp=l.match(/^\s*([^\s:："“”'(]{1,12}(?: [^\s:："“”'(]{1,8})?)\s*[:：]\s*(["“'‘].*)$/);
   out.push(JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:sp?`<b class="spk">${esc(sp[1])}</b> ${esc(sp[2])}`:esc(l))}
- return out.map(x=>Array.isArray(x)?`<span class="rn">${x.join("\n")}</span>`:x).join("\n")};
+ return out.map(x=>Array.isArray(x)?(x.opt?`<span class="opt">${x.join("\n")}</span>`:`<span class="rn">${x.join("\n")}</span>`):x).join("\n")};
 $("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)return;e.stopPropagation();const sp=b.closest(".jd");const k=sp.dataset.jk;
  if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
  const tmp=document.createElement("div");tmp.innerHTML=jdLine(k);sp.replaceWith(tmp.firstChild)},true);
@@ -648,6 +653,8 @@ $("askF").addEventListener("submit",async e=>{e.preventDefault();const q=$("askT
  const id=newId(),x={q:q.slice(0,1000),who:myName(),uid:me||"",t:Date.now()};
  try{await db.doc("ask/"+id).set(x);$("askT").value="";$("askS").textContent="질문을 올렸습니다. GM이 답해 드릴게요."}catch(_){$("askS").textContent="올리지 못했습니다. 연결을 확인하세요."}});
 $("askT").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("askF").requestSubmit()}});
+try{if(localStorage.getItem("gm13-opts")==="1"){document.body.classList.add("opts");$("showOpts").checked=true}}catch(_){}
+$("showOpts").onchange=()=>{document.body.classList.toggle("opts",$("showOpts").checked);try{localStorage.setItem("gm13-opts",$("showOpts").checked?"1":"0")}catch(_){}};
 /* ===== 배경 음악 (bgm.js, state/bgm {mood,esc}) ===== */
 let bgm=null,bgmState={mood:"peace",esc:0},bgmMod=null;
 const bgmLabel=()=>{if(!bgmMod)return;$("bgmM").textContent=bgm&&bgm.on?bgmMod.MOOD_NAME[bgmState.mood]+(bgmState.mood==="battle"?" · 고조 "+(bgmState.esc||0):""):""};
