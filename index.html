@@ -291,7 +291,34 @@ function place(p){const x=num(p.x),y=num(p.y);
   bridge:`<path d="M-16 0Q0 -10 16 0" stroke="#5a3b22" stroke-width="5" fill="none"/>`,
   camp:`<path d="M-14 6L0 -16L14 6Z" fill="#c99a2e" stroke="#2a1d12" stroke-width="1.5"/><path d="M0 -16L14 6H0Z" fill="#a37a1e"/>`};
  return `<g transform="translate(${x} ${y})">${G[p.t]||`<circle r="6" fill="#2a1d12"/>`}<text y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#2a1d12" style="paint-order:stroke;stroke:#efe3c8;stroke-width:4px">${esc(p.n)}</text></g>`}
+function mapPlace(p,T){const x=T?T.x(num(p.x)):num(p.x),y=T?T.y(num(p.y)):num(p.y);
+ const M={town:`<circle r="7" fill="#fff" stroke="#2a1d12" stroke-width="2.5"/><circle r="3" fill="#2a1d12"/>`,
+  ruin:`<rect x="-6" y="-6" width="12" height="12" fill="#fff" stroke="#2a1d12" stroke-width="2"/><path d="M-6 6L6 -6V6Z" fill="#2a1d12"/>`,
+  camp:`<path d="M-8 6L0 -8L8 6Z" fill="#fff" stroke="#2a1d12" stroke-width="2"/>`,
+  cave:`<path d="M-8 6Q-7 -8 0 -9Q7 -8 8 6Z" fill="#2a1d12" stroke="#fff" stroke-width="1.5"/>`,
+  bridge:`<path d="M-9 2Q0 -6 9 2" stroke="#fff" stroke-width="5" fill="none"/><path d="M-9 2Q0 -6 9 2" stroke="#2a1d12" stroke-width="2" fill="none"/>`,
+  danger:`<path d="M0 -9L8 6H-8Z" fill="#d9532c" stroke="#fff" stroke-width="1.5"/>`};
+ const lab=`<text y="${p.t==="label"?6:-15}" text-anchor="middle" font-family="Maplestory" font-weight="700" font-size="${p.t==="label"?26:21}" fill="#fff" stroke="#3a2410" stroke-width="5" stroke-linejoin="round" style="paint-order:stroke">${esc(p.n)}</text>`;
+ return `<g transform="translate(${x} ${y})" filter="url(#sh)">${p.t==="label"?"":(M[p.t]||M.town)}${lab}</g>`}
+function frame(title){
+ return `<rect x="6" y="6" width="788" height="468" fill="none" stroke="#3a2410" stroke-width="3"/><rect x="12" y="12" width="776" height="456" fill="none" stroke="#e8d4b3" stroke-width="1.5" opacity=".9"/>`+
+ [[12,12,1,1],[788,12,-1,1],[12,468,1,-1],[788,468,-1,-1]].map(([x,y,a,b])=>`<path d="M${x} ${y+b*26}V${y}H${x+a*26}M${x+a*6} ${y+b*14}L${x+a*14} ${y+b*6}" stroke="#e8d4b3" stroke-width="2" fill="none"/>`).join("")+
+ (title?`<g transform="translate(400 34)"><rect x="${-Math.max(90,title.length*11)}" y="-17" width="${Math.max(180,title.length*22)}" height="34" rx="4" fill="#efe1bf" stroke="#3a2410" stroke-width="2"/><text y="7" text-anchor="middle" font-family="Maplestory" font-weight="700" font-size="19" fill="#3a2410">${esc(title)}</text></g>`:"")+
+ `<g transform="translate(752 66)" filter="url(#sh)"><circle r="26" fill="#efe1bf" fill-opacity=".85" stroke="#3a2410" stroke-width="1.5"/><path d="M0 -23L5 0L0 23L-5 0Z" fill="#3a2410"/><path d="M-23 0L0 -5L23 0L0 5Z" fill="#3a2410" opacity=".5"/><path d="M0 -23L5 0H-5Z" fill="#b3261e"/><text y="-30" text-anchor="middle" font-family="Maplestory" font-weight="700" font-size="13" fill="#fff" stroke="#3a2410" stroke-width="3" style="paint-order:stroke">북</text></g>`}
+function cropSvg(s){
+ const c=(s.crop||[0,0,800,518]).map(num);
+ let h=`<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".55"/></filter><radialGradient id="vg2" r="75%"><stop offset="55%" stop-color="#3a2410" stop-opacity="0"/><stop offset="100%" stop-color="#3a2410" stop-opacity=".6"/></radialGradient></defs>`;
+ h+=mapUrl?`<svg x="0" y="0" width="800" height="480" viewBox="${c.join(" ")}" preserveAspectRatio="xMidYMid slice"><image href="${mapUrl}" width="800" height="518" preserveAspectRatio="none"/></svg>`:`<rect width="800" height="480" fill="#d9c79c"/>`;
+ h+=`<rect width="800" height="480" fill="#c9a46a" opacity=".12" style="mix-blend-mode:multiply" pointer-events="none"/>`;
+ if(s.kind==="battle")h+=(s.zones||[]).map(z=>`<rect x="${num(z.x)}" y="${num(z.y)}" width="${num(z.w)}" height="${num(z.h)}" rx="16" fill="#efe1bf" fill-opacity=".28" stroke="#fff" stroke-width="2.5" stroke-dasharray="12 7"/><text x="${num(z.x)+num(z.w)/2}" y="${num(z.y)+30}" text-anchor="middle" font-family="Maplestory" font-weight="700" font-size="20" fill="#fff" stroke="#3a2410" stroke-width="4" style="paint-order:stroke">${esc(z.n)}</text>`).join("");
+ const k=Math.max(800/c[2],480/c[3]),ox=(800-c[2]*k)/2-c[0]*k,oy=(480-c[3]*k)/2-c[1]*k;
+ const T={x:v=>ox+v*k,y:v=>oy+v*k};
+ if(s.route)h+=`<g transform="translate(${ox} ${oy}) scale(${k})"><path d="${okPath(s.route)}" stroke="#3a2410" stroke-width="6" fill="none" stroke-linecap="round" opacity=".55" vector-effect="non-scaling-stroke"/><path d="${okPath(s.route)}" stroke="#fff3d6" stroke-width="3" fill="none" stroke-dasharray="9 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></g>`;
+ h+=(s.places||[]).map(p=>mapPlace(p,T)).join("");
+ h+=`<rect width="800" height="480" fill="url(#vg2)" pointer-events="none"/>`+frame(s.title);
+ return h}
 function sceneSvg(s){
+ if(s.crop)return cropSvg(s);
  let h=`<defs><pattern id="pp" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".6" fill="#a08a60" opacity=".35"/></pattern><radialGradient id="vg" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".45"/></radialGradient></defs><rect width="800" height="480" fill="#ead9b2"/><rect width="800" height="480" fill="url(#pp)"/>`;
  if(s.kind==="battle"){
   h+=(s.zones||[]).map(z=>`<rect x="${num(z.x)}" y="${num(z.y)}" width="${num(z.w)}" height="${num(z.h)}" rx="14" fill="#fff6" stroke="#5a3b22" stroke-width="2" stroke-dasharray="10 6"/><text x="${num(z.x)+num(z.w)/2}" y="${num(z.y)+28}" text-anchor="middle" font-family="Maplestory" font-size="20" font-weight="700" fill="#5a3b22">${esc(z.n)}</text>`).join("");
