@@ -579,7 +579,7 @@ $("bRules").onclick=()=>showRules("basic");
 $("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
 /* ===== AI GM 진행 버튼 ===== */
 let gmBusy=null,gmNotes="",boonsAll={},gmReady=false,lastTurn=null;
-import("./gm.js?v=4").then(m=>m.setupGM({
+import("./gm.js?v=5").then(m=>m.setupGM({
  ready:()=>gmReady&&!!db,busy:()=>gmBusy,myName,
  setBusy:v=>db.doc("state/gmbusy").set(v),
  state:()=>({logs,gms,party,scene,esc:escV,boonsAll,gmNotes}),
