@@ -54,7 +54,7 @@ const ver = n => (n.match(/gemini-([\d.]+)/) || [, "0"])[1].split(".").map(Numbe
 const cmpVer = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0) } return 0 };
 async function geminiModels(key) {
   const r = await fetch(GURL + "models?pageSize=200", { headers: { "x-goog-api-key": key } });
-  if (!r.ok) { const e = new Error("Gemini 키 확인 실패 (" + r.status + ")"); e.status = r.status; throw e }
+  if (!r.ok) { const e = new Error("Gemini 모델 목록 " + r.status + ": " + clip(await r.text(), 160)); e.status = r.status; throw e }
   const names = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, ""))
     .filter(n => /^gemini-[\d.]+-(flash|pro)/.test(n) && !/image|tts|live|audio|embed|thinking-exp|computer/.test(n));
   const rank = n => (/-pro/.test(n) ? 2 : /lite/.test(n) ? 1 : 0) * 10 + (/preview|exp/.test(n) ? 1 : 0);
@@ -137,7 +137,7 @@ export function setupGM(api) {
     } catch (e) {
       console.error(e);
       const s = String((e && e.status) || "");
-      msg.textContent = (s === "401" || s === "403" || /API key/i.test(String(e && e.message))) ? "API 키가 맞지 않습니다. 버튼을 오른쪽 클릭해 키를 다시 넣어 주세요." : "진행하지 못했습니다: " + clip(String((e && e.message) || e), 120);
+      msg.textContent = ((s === "401" || s === "403") ? "API 키가 받아들여지지 않았습니다(버튼 오른쪽 클릭으로 키 변경). " : "진행하지 못했습니다. ") + "[" + clip(String((e && e.message) || e), 200) + "]";
       api.setTurn(api.prevTurn() || { mode: "pc", names: [], join: [] });
     } finally {
       await api.setBusy(null).catch(() => { });
