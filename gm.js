@@ -40,11 +40,63 @@ export function buildPrompt(st) {
 }
 
 export function parse(out) {
-  const m = out.match(/<<<STATE\s*([\s\S]*?)>>>\s*$/);
+  const m = out.match(/<<<\s*STATE\s*([\s\S]*?)>>>/);
   let state = null;
-  if (m) { try { state = JSON.parse(m[1]) } catch (_) { } }
-  return { text: (m ? out.slice(0, m.index) : out).trim(), state };
+  if (m) { try { state = JSON.parse(m[1].replace(/^```(json)?|```$/g, "").trim()) } catch (_) { } }
+  const text = (m ? out.replace(m[0], "") : out).replace(/```(json)?\s*```/g, "").replace(/\s*```\s*$/, "").trim();
+  return { text, state };
 }
+
+// ---- 모델 호출: AIza… 키는 구글 Gemini(무료 등급), sk-ant-… 키는 Claude ----
+const GM_MODEL = "gm13-gemini-model";
+const GURL = "https://generativelanguage.googleapis.com/v1beta/";
+const ver = n => (n.match(/gemini-([\d.]+)/) || [, "0"])[1].split(".").map(Number);
+const cmpVer = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0) } return 0 };
+async function geminiModels(key) {
+  const r = await fetch(GURL + "models?pageSize=200", { headers: { "x-goog-api-key": key } });
+  if (!r.ok) { const e = new Error("Gemini 키 확인 실패 (" + r.status + ")"); e.status = r.status; throw e }
+  const names = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, ""))
+    .filter(n => /^gemini-[\d.]+-(flash|pro)/.test(n) && !/image|tts|live|audio|embed|thinking-exp|computer/.test(n));
+  const rank = n => (/-pro/.test(n) ? 2 : /lite/.test(n) ? 1 : 0) * 10 + (/preview|exp/.test(n) ? 1 : 0);
+  return names.sort((a, b) => rank(a) - rank(b) || cmpVer(a, b));
+}
+async function callGemini(key, prompt, note) {
+  let saved = ""; try { saved = localStorage.getItem(GM_MODEL) || "" } catch (_) { }
+  let list = await geminiModels(key);
+  if (saved && list.includes(saved)) list = [saved, ...list.filter(n => n !== saved)];
+  let last = null;
+  for (const model of list.slice(0, 6)) {
+    note("GM이 다음 장면을 쓰고 있습니다… (" + model + ")");
+    const r = await fetch(GURL + "models/" + model + ":generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 16384 } }),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      const c = (j.candidates || [])[0];
+      const t = ((c && c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
+      if (t.trim()) { try { localStorage.setItem(GM_MODEL, model) } catch (_) { } return t }
+      last = new Error("빈 응답 (" + ((c && c.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || "?") + ")");
+    } else {
+      last = new Error("Gemini 오류 " + r.status + ": " + clip(await r.text(), 100)); last.status = r.status;
+      if (r.status === 400 && /API key/i.test(last.message)) throw last;
+      if (r.status === 401 || r.status === 403) throw last;
+    }
+  }
+  throw last || new Error("쓸 수 있는 Gemini 모델을 찾지 못했습니다.");
+}
+async function callClaude(key, prompt) {
+  const { default: Anthropic } = await import("https://esm.sh/@anthropic-ai/sdk");
+  const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+  const res = await client.beta.messages.create({
+    model: MODEL, max_tokens: 16000, thinking: { type: "adaptive" }, output_config: { effort: "medium" },
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    system: SYSTEM, messages: [{ role: "user", content: prompt }],
+  });
+  if (res.stop_reason === "refusal") throw new Error("모델이 이 요청에 답하지 않았습니다.");
+  return res.content.filter(b => b.type === "text").map(b => b.text).join("");
+}
+export const callLLM = (key, prompt, note) => key.startsWith("sk-ant-") ? callClaude(key, prompt) : callGemini(key, prompt, note);
 
 export function setupGM(api) {
   const $ = id => document.getElementById(id);
@@ -58,32 +110,19 @@ export function setupGM(api) {
 
   btn.onclick = async () => {
     const key = getKey();
-    if (!key) { showKey(true); msg.textContent = "진행하려면 Claude API 키가 필요합니다."; return }
+    if (!key) { showKey(true); msg.textContent = "진행하려면 API 키가 필요합니다. 구글 AI Studio에서 무료 키를 받아 넣어 주세요."; return }
     if (!api.ready()) { msg.textContent = "게임방에 연결된 뒤 눌러 주세요."; return }
     const busy = api.busy();
     if (busy && Date.now() - busy.t < 120000) { msg.textContent = `${busy.by || "누군가"}가 이미 진행을 눌렀습니다. 잠시 기다려 주세요.`; return }
     btn.disabled = true;
     try {
-      if ($("actT").value.trim()) await api.submitAct();
+      if ($("actT").value.trim()) { await api.submitAct(); await new Promise(r => setTimeout(r, 400)) }
       await api.setBusy({ t: Date.now(), by: api.myName() });
       api.setTurn({ mode: "gm", names: [], join: [] });
       msg.textContent = "GM이 다음 장면을 쓰고 있습니다…";
-      const { default: Anthropic } = await import("https://esm.sh/@anthropic-ai/sdk");
-      const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
       const st = api.state();
       const { text: prompt } = buildPrompt(st);
-      const res = await client.beta.messages.create({
-        model: MODEL,
-        max_tokens: 16000,
-        thinking: { type: "adaptive" },
-        output_config: { effort: "medium" },
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        system: SYSTEM,
-        messages: [{ role: "user", content: prompt }],
-      });
-      if (res.stop_reason === "refusal") throw new Error("모델이 이 요청에 답하지 않았습니다.");
-      const out = res.content.filter(b => b.type === "text").map(b => b.text).join("");
+      const out = await callLLM(key, prompt, m => msg.textContent = m);
       const { text, state } = parse(out);
       if (!text) throw new Error("빈 응답이 왔습니다.");
       await api.postGM(text);
@@ -98,7 +137,7 @@ export function setupGM(api) {
     } catch (e) {
       console.error(e);
       const s = String((e && e.status) || "");
-      msg.textContent = s === "401" ? "API 키가 맞지 않습니다. 버튼을 오른쪽 클릭해 키를 다시 넣어 주세요." : "진행하지 못했습니다: " + clip(String((e && e.message) || e), 120);
+      msg.textContent = (s === "401" || s === "403" || /API key/i.test(String(e && e.message))) ? "API 키가 맞지 않습니다. 버튼을 오른쪽 클릭해 키를 다시 넣어 주세요." : "진행하지 못했습니다: " + clip(String((e && e.message) || e), 120);
       api.setTurn(api.prevTurn() || { mode: "pc", names: [], join: [] });
     } finally {
       await api.setBusy(null).catch(() => { });
