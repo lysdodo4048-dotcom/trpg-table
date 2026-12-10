@@ -74,6 +74,8 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feed .jd .jr{color:light-dark(#9a1f1f,#ff9b8a)}
 .feed .jx{margin-left:4px;padding:0 8px;min-height:24px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:700 12px "NEXON Lv1 Gothic",sans-serif;cursor:pointer;vertical-align:1px}
 .feed .jf{display:block;font-weight:400;font-size:14px;opacity:.9}
+.feed .rn{display:block;margin:2px 0;padding:4px 10px;border-radius:6px;border:1px dashed var(--line);color:var(--soft);font:400 13.5px/1.5 "NEXON Lv1 Gothic",sans-serif}
+.feed .rn::before{content:"규칙";font-weight:700;margin-right:6px;color:var(--ink);opacity:.7}
 .feed .it{color:light-dark(#8a6a00,#f0c85a);font-weight:700}
 .feed li.gm.new{box-shadow:0 0 0 2px var(--red) inset}
 .feed li.gm.new::before{content:"새 서술";display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font:700 12px "NEXON Lv1 Gothic",sans-serif;vertical-align:2px}
@@ -435,7 +437,7 @@ function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span cla
  const vs=(det.match(/\bvs\.?\s*([^·]+?)\s*(?:·|$)/i)||[])[1];
  const op=jdOpen.has(t);
  return `<span class="jd" data-jk="${esc(t)}">🎲 ${esc(label)}${tot?` → <b>${esc(tot)}</b>`:""}${vs?` <span class="jv">vs ${esc(kdef(vs))}</span>`:""}${res?` <b class="jr">${esc(res)}</b>`:""} <button type="button" class="jx" aria-expanded="${op}">${op?"계산 ▾":"계산 ▸"}</button>${op?`<span class="jf">${esc(kdef(det))}</span>`:""}</span>`}
-const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:esc(l)).join("\n");
+const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:/^\s*※/.test(l)?`<span class="rn">${esc(l.replace(/^\s*※\s*/,""))}</span>`:esc(l)).join("\n");
 $("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)return;e.stopPropagation();const sp=b.closest(".jd");const k=sp.dataset.jk;
  if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
  const tmp=document.createElement("div");tmp.innerHTML=jdLine(k);sp.replaceWith(tmp.firstChild)},true);
