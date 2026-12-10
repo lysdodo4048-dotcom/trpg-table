@@ -114,6 +114,11 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 .helpbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.gmgo{background:#2f5d3a}
+.gmkey{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:8px}
+.gmkey label{display:block;font-weight:700;margin-bottom:4px}
+.gmkey input{width:100%;box-sizing:border-box;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.gmkey p{margin:8px 0 0;font-size:13px}
 .ov{position:fixed;inset:0;background:#0009;z-index:50;display:none;padding:2vh max(2vw,8px)}
 .ov.open{display:block}
 .ovp{max-width:920px;height:96vh;margin:0 auto;background:var(--paper);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
@@ -222,7 +227,13 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
       <h2>내 행동</h2>
       <form id="act">
         <textarea id="actT" placeholder="캐릭터가 무엇을 하는지, 무슨 말을 하는지 적어 주세요." aria-label="행동"></textarea>
-        <div class="row"><button class="btn" type="submit">기록에 올리기</button><span class="soft" id="actS"></span></div>
+        <div class="row"><button class="btn" type="submit">기록에 올리기</button><button class="btn gmgo" type="button" id="gmGo" title="GM이 다음 장면을 서술합니다 (오른쪽 클릭: API 키 설정)">진행 ▶</button><span class="soft" id="actS"></span></div>
+        <div class="gmkey" id="gmKey" hidden>
+          <label for="gmKeyI">Claude API 키</label>
+          <input id="gmKeyI" type="password" autocomplete="off" placeholder="sk-ant-…">
+          <div class="row"><button class="btn" type="button" id="gmKeySave">저장</button><button class="btn ghost" type="button" id="gmKeyDel">키 지우기</button><button class="btn ghost" type="button" id="gmKeyX">닫기</button></div>
+          <p class="soft">키는 이 브라우저에만 저장되고 다른 곳에 올라가지 않습니다. 진행할 때마다 키 주인의 API 요금이 듭니다.</p>
+        </div>
       </form>
     </section>
     <details class="panel memo" id="memoBox" open>
@@ -543,6 +554,17 @@ $("bGuide").onclick=async()=>{openOv("ovGuide");try{const m=await import("./guid
 async function showRules(which){openOv("ovRules");try{const m=await import("./rules.js");const b=$("ovRules").querySelector(".rbody");b.innerHTML=which==="detail"?m.DETAIL:m.BASIC;$("ovRT").textContent=which==="detail"?"상세 규칙":"기본 규칙";b.scrollTop=0}catch(e){$("ovRules").querySelector(".rbody").textContent="규칙을 불러오지 못했습니다."}}
 $("bRules").onclick=()=>showRules("basic");
 $("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
+/* ===== AI GM 진행 버튼 ===== */
+let gmBusy=null,gmNotes="",boonsAll={},gmReady=false,lastTurn=null;
+import("./gm.js").then(m=>m.setupGM({
+ ready:()=>gmReady&&!!db,busy:()=>gmBusy,myName,
+ setBusy:v=>db.doc("state/gmbusy").set(v),
+ state:()=>({logs,gms,party,scene,esc:escV,boonsAll,gmNotes}),
+ submitAct:async()=>{const t=$("actT").value.trim();if(!t)return;const ok=await post({kind:"act",text:t.slice(0,2000)});if(ok)$("actT").value=""},
+ postGM:text=>db.collection("gm").doc("a"+newId()).set({t:Date.now(),text:text.slice(0,8000)}),
+ setTurn:v=>setTurn(v),prevTurn:()=>lastTurn,
+ addBoon:(uid,b)=>db.collection("boons/"+uid).doc("a"+newId()).set(b)
+})).catch(e=>console.error(e));
 /* ===== 공유 연결 (Firebase Realtime Database) ===== */
 import("./config.js").then(async({firebaseConfig})=>{
  const conn=$("conn");
@@ -564,7 +586,11 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
   D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(120)),s=>{logs=Object.values(s.val()||{});renderFeed()});
   D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
-  D.onValue(R("state/turn"),s=>{turn=s.val();renderTurn()});
+  D.onValue(R("state/turn"),s=>{turn=s.val();if(turn&&turn.mode!=="gm")lastTurn=turn;renderTurn()});
+  D.onValue(R("state/gmbusy"),s=>{gmBusy=s.val()});
+  D.onValue(R("boons"),s=>{boonsAll=s.val()||{}});
+  D.onValue(R("gmnotes"),s=>{gmNotes=(s.val()||{}).text||""});
+  gmReady=true;
   D.onValue(R("boons/"+me),s=>{boons=s.val()||{};renderBoons()});
   D.onValue(R("memos/"+me),s=>{const v=s.val();if(v&&typeof v.text==="string"&&document.activeElement!==$("memoT"))$("memoT").value=v.text});
   D.onValue(R("chars"),s=>{const o=s.val()||{};const list=Object.entries(o).map(([k,v])=>({...v,_id:k}));renderCards(list);const mine=list.find(c=>c._id===me);if(mine&&!$("f_name").value)fillSheet(mine)});
