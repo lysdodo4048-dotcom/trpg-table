@@ -35,7 +35,7 @@ export function buildPrompt(st) {
   const dice = pool();
   return {
     dice,
-    text: `## 파티 캐릭터 시트\n${sheets || "(아직 없음)"}\n\n## 현재 장면\n${st.scene.title || ""} - ${clip(st.scene.desc, 300)}\n고조 주사위: ${st.esc || 0}${st.gmNotes ? `\n\n## GM 비밀 메모 (플레이어에게 그대로 밝히지 말고 이야기 설계에만 쓸 것)\n${st.gmNotes}` : ""}\n\n## 지금까지의 기록 (오래된 것부터)\n${feed || "(기록 없음)"}\n\n## 주사위 풀 (판정에 앞에서부터 순서대로 사용)\n${Object.entries(dice).map(([k, v]) => `${k}: ${v.join(", ")}`).join("\n")}\n\n마지막 GM 서술 이후 플레이어들의 행동에 응답해 다음 GM 서술을 써 줘.`,
+    text: `## 파티 캐릭터 시트\n${sheets || "(아직 없음)"}\n\n## 현재 장면\n${st.scene.title || ""} - ${clip(st.scene.desc, 300)}\n고조 주사위: ${st.esc || 0}${st.gmNotes ? `\n\n## GM 비밀 메모 (플레이어에게 그대로 밝히지 말고 이야기 설계에만 쓸 것)\n${st.gmNotes}` : ""}\n\n## 지금까지의 기록 (오래된 것부터)\n${feed || "(기록 없음)"}\n\n## 주사위 풀 (판정에 앞에서부터 순서대로 사용)\n${Object.entries(dice).map(([k, v]) => `${k}: ${v.join(", ")}`).join("\n")}\n\n마지막 GM 서술 이후 플레이어들의 행동에 응답해 다음 GM 서술을 써 줘. 중요: PC의 공격·우선권·판정 주사위는 네가 굴리지 말고 "🎲 굴림 요청 · 이름: 무엇 d20+보정" 줄로 요청한 뒤 거기서 서술을 멈춰라. 플레이어가 이미 굴린 🎲 기록이 있을 때만 그 값으로 결과를 판정한다.`,
   };
 }
 
@@ -96,6 +96,7 @@ async function callClaude(key, prompt, system = SYSTEM) {
   if (res.stop_reason === "refusal") throw new Error("모델이 이 요청에 답하지 않았습니다.");
   return res.content.filter(b => b.type === "text").map(b => b.text).join("");
 }
+export const _v=7;
 export const callLLM = (key, prompt, note, system) => key.startsWith("sk-ant-") ? callClaude(key, prompt, system) : callGemini(key, prompt, note, system);
 
 const ASK_SYSTEM = `너는 13th Age(제13시대, 한국어 SRD https://sites.google.com/view/13age-srd-kr/) TRPG의 GM이다. 지금은 게임 밖 '자유소통' 창에서 플레이어의 질문에 답한다.

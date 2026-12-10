@@ -69,6 +69,10 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feed .tm{color:var(--soft);font-size:13px;float:right;margin-left:8px}
 .feed .num{font-weight:800;color:var(--red)}
 .feed .jd{display:inline-block;color:light-dark(#145f7a,#8fd3ef);background:light-dark(#e8f4f8,#13252c);font:700 15px/1.5 "NEXON Lv1 Gothic",sans-serif;padding:1px 6px;border-radius:5px}
+.feed .jd.jq{color:light-dark(#7a3d00,#ffc47a);background:light-dark(#fff1dc,#2e2112)}
+.feed .jd .jr{color:light-dark(#9a1f1f,#ff9b8a)}
+.feed .jx{margin-left:4px;padding:0 8px;min-height:24px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:700 12px "NEXON Lv1 Gothic",sans-serif;cursor:pointer;vertical-align:1px}
+.feed .jf{display:block;font-weight:400;font-size:14px;opacity:.9}
 .feed .it{color:light-dark(#8a6a00,#f0c85a);font-weight:700}
 .feed li.gm.new{box-shadow:0 0 0 2px var(--red) inset}
 .feed li.gm.new::before{content:"새 서술";display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font:700 12px "NEXON Lv1 Gothic",sans-serif;vertical-align:2px}
@@ -421,7 +425,20 @@ let logs=[],gms=[];
 const fmtT=t=>{const d=new Date(num(t));return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 /* 새 GM 서술은 한 글자씩 나타나고, 그 서술의 처음으로 스크롤합니다. 서술을 누르면 바로 다 보입니다. */
 const JD=/^\s*(🎲|\[GM ?(판정|굴림)\]|d\d+\s*[=(]|→)|굴림 요청/;
-const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?`<span class="jd">${esc(l)}</span>`:/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:esc(l)).join("\n");
+const jdOpen=new Set();
+function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span class="jd jq">${esc(t)}</span>`;let label="",det=t,res="";
+ const m=t.match(/^(🎲\s*)?(\[GM ?(판정|굴림)\]\s*|굴림 요청\s*·?\s*)?([^:：]{1,60})[:：]\s*(.+)$/);
+ if(m){label=(m[2]&&/굴림 요청/.test(m[2])?"굴림 요청 · ":"")+m[4].trim();det=m[5]}
+ const dot=det.split(/\s·\s/);if(dot.length>1){res=dot.pop().trim();det=dot.join(" · ")}
+ else{const k=det.search(/[✔✘✖❌⭕]/);if(k>=0){res=det.slice(k).trim();det=det.slice(0,k).trim()}else{const e=det.lastIndexOf("=");if(e>=0){res="= "+det.slice(e+1).trim()}}}
+ if(!label){label=res||t;if(res)res=""}
+ const tot=(det.match(/=\s*(\d+)(?!.*=)/)||[])[1];
+ const op=jdOpen.has(t);
+ return `<span class="jd" data-jk="${esc(t)}">🎲 ${esc(label)}${tot?` → <b>${esc(tot)}</b>`:""}${res?` <b class="jr">${esc(res)}</b>`:""} <button type="button" class="jx" aria-expanded="${op}">${op?"계산 ▾":"계산 ▸"}</button>${op?`<span class="jf">${esc(det)}</span>`:""}</span>`}
+const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?jdLine(l):/^\s*📜/.test(l)?`<span class="it">${esc(l)}</span>`:esc(l)).join("\n");
+$("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)return;e.stopPropagation();const sp=b.closest(".jd");const k=sp.dataset.jk;
+ if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
+ const tmp=document.createElement("div");tmp.innerHTML=jdLine(k);sp.replaceWith(tmp.firstChild)},true);
 let gmSeen=null,typ=null,newT=null;const TYPE_MS=28,TYPE_N=2;
 const reduceMo=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function typeStep(){if(!typ)return;typ.n=Math.min(typ.full.length,typ.n+TYPE_N);const li=$("feed").querySelector(`li[data-gt="${typ.t}"]`);
@@ -597,7 +614,7 @@ $("bRules").onclick=()=>showRules("basic");
 $("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
 /* ===== AI GM 진행 버튼 ===== */
 let gmBusy=null,gmNotes="",boonsAll={},gmReady=false,lastTurn=null;
-import("./gm.js?v=6").then(m=>m.setupGM({
+import("./gm.js?v=7").then(m=>m.setupGM({
  ready:()=>gmReady&&!!db,busy:()=>gmBusy,myName,
  setBusy:v=>db.doc("state/gmbusy").set(v),
  state:()=>({logs,gms,party,scene,esc:escV,boonsAll,gmNotes}),
@@ -612,7 +629,7 @@ function renderAsks(){const L=$("askL");if(!asks.length){L.innerHTML='<li class=
  const atBottom=L.scrollTop+L.clientHeight>=L.scrollHeight-20;
  L.innerHTML=asks.map(x=>`<li class="q" style="--pc:${pcCol(x)}"><span class="qq"><b>${esc(x.who||"누군가")}:</b> ${esc(x.q)}</span>${x.a?`<span class="qa">GM: ${esc(x.a)}</span>`:`<span class="qa wait">GM 답변 대기 중…</span>`}</li>`).join("");
  const w=asks.filter(x=>!x.a).length;$("askN").textContent=w?String(w):"";if(atBottom)L.scrollTop=L.scrollHeight}
-async function answerAsk(id,x){try{const m=await import("./gm.js?v=6");const key=m.getKeyVal();if(!key)return;
+async function answerAsk(id,x){try{const m=await import("./gm.js?v=7");const key=m.getKeyVal();if(!key)return;
  $("askS").textContent="GM이 답을 쓰고 있습니다…";const a=await m.askGM(key,x.q,{logs,gms,party},x.who);
  if(a){await db.doc("ask/"+id).set({...x,a:a.slice(0,3000),at:Date.now()});$("askS").textContent=""}}catch(e){console.error(e);$("askS").textContent="자동 답변을 받지 못했습니다. GM이 직접 답할 때까지 기다려 주세요."}}
 $("askF").addEventListener("submit",async e=>{e.preventDefault();const q=$("askT").value.trim();if(!q)return;if(!db){$("askS").textContent="게임방에 연결된 뒤 물어봐 주세요.";return}
