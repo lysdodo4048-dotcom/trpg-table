@@ -139,6 +139,7 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
 .btn.gmgo{background:#2f5d3a}
+.acth{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.acth h2{margin:0;margin-right:auto}
 .gmdot{font:700 13px "NEXON Lv1 Gothic",sans-serif;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
 .gmdot::before{content:"●";margin-right:5px}
 .gmdot.on{color:light-dark(#1f7a3a,#7fe09a);border-color:currentColor}
@@ -254,10 +255,10 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
       <div class="calc" id="calc">위에서 주사위를 고른 뒤, 판 위의 주사위를 누르면 굴립니다</div>
     </section>
     <section class="panel">
-      <h2>내 행동</h2>
+      <div class="acth"><h2>내 행동</h2><span class="gmdot off" id="gmDot">GM 자리 비움</span><button class="btn gmgo" type="button" id="gmGo" title="GM을 불러 다음 장면을 서술하게 합니다">진행 ▶</button></div>
       <form id="act">
         <textarea id="actT" placeholder="캐릭터가 무엇을 하는지, 무슨 말을 하는지 적어 주세요." aria-label="행동"></textarea>
-        <div class="row"><button class="btn" type="submit">기록에 올리기</button><button class="btn gmgo" type="button" id="gmGo" title="GM을 불러 다음 장면을 서술하게 합니다">진행 ▶</button><span class="gmdot off" id="gmDot">GM 자리 비움</span></div>
+        <div class="row"><button class="btn" type="submit">기록에 올리기</button></div>
         <p class="soft" id="actS"></p>
       </form>
     </section>
