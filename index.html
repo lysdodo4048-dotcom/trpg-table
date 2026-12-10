@@ -425,10 +425,12 @@ const fmtGM=t=>String(t).split("\n").map(l=>JD.test(l)?`<span class="jd">${esc(l
 let gmSeen=null,typ=null,newT=null;const TYPE_MS=28,TYPE_N=2;
 const reduceMo=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function typeStep(){if(!typ)return;typ.n=Math.min(typ.full.length,typ.n+TYPE_N);const li=$("feed").querySelector(`li[data-gt="${typ.t}"]`);
- if(li){li.querySelector(".gtx").innerHTML=fmtGM(typ.full.slice(0,typ.n));const f=$("feed");const lb=li.offsetTop+li.offsetHeight;if(lb>f.scrollTop+f.clientHeight)f.scrollTop=Math.min(li.offsetTop,lb-f.clientHeight)}
+ if(li){li.querySelector(".gtx").innerHTML=fmtGM(typ.full.slice(0,typ.n));const f=$("feed");const lb=li.offsetTop+li.offsetHeight;if(typ.follow!==false&&lb>f.scrollTop+f.clientHeight)f.scrollTop=Math.min(li.offsetTop,lb-f.clientHeight)}
  if(typ.n>=typ.full.length){typ=null;if(li)li.classList.remove("typing")}else typ.h=setTimeout(typeStep,TYPE_MS)}
 function skipType(){if(!typ)return;clearTimeout(typ.h);typ.n=typ.full.length-TYPE_N;typeStep()}
 $("feed").addEventListener("click",e=>{if(e.target.closest("li.typing"))skipType()});
+/* 서술 중 사용자가 직접 스크롤하면 자동 따라가기를 멈춥니다 */
+for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("feed").addEventListener(ev,()=>{if(typ)typ.follow=false},{passive:true});
 const PCC=["#2f6fb0","#3d8a4f","#8a55c4","#1f8f8f","#d07a1a","#c0508e","#9c8a20","#4f62c8"];
 const pcCol=x=>{const k=String(x.uid||x.who||"");let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return PCC[h%PCC.length]};
 function renderFeed(){
