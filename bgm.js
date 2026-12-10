@@ -67,7 +67,6 @@ export function createBGM() {
     lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.05); g.gain.setValueAtTime(gain * 0.9, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur + 0.08);
     o.connect(g); o2.connect(g2).connect(g); route(g, 0.45, pan);
-    breath(t, 0.06, gain * 0.5);
     [o, o2, lfo].forEach(x => { x.start(t); x.stop(t + dur + 0.2) });
   }
   // 뿔나팔/관: 톱니파 + 필터 열림
@@ -96,7 +95,7 @@ export function createBGM() {
     o.frequency.setValueAtTime(pitch * 1.6, t); o.frequency.exponentialRampToValueAtTime(pitch, t + 0.05);
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + decay);
     o.connect(g); route(g, wet); o.start(t); o.stop(t + decay + 0.05);
-    if (slap) { const s = ctx.createBufferSource(); s.buffer = noiseBuf(0.08); const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1200; const sg = ctx.createGain(); sg.gain.setValueAtTime(slap, t); sg.gain.exponentialRampToValueAtTime(0.001, t + 0.07); s.connect(f).connect(sg); route(sg, wet); s.start(t) }
+    if (slap) { const s = ctx.createBufferSource(); s.buffer = noiseBuf(0.08); const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900; const sg = ctx.createGain(); sg.gain.setValueAtTime(slap, t); sg.gain.exponentialRampToValueAtTime(0.001, t + 0.07); s.connect(f).connect(sg); route(sg, wet); s.start(t) }
   }
   function jingle(t, gain = 0.03) { // 탬버린 방울
     const s = ctx.createBufferSource(); s.buffer = noiseBuf(0.12); const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 7000;
@@ -150,7 +149,6 @@ export function createBGM() {
         if (pos === 0 && Math.random() < 0.6) lute(deg(Math.random() < 0.5 ? 1 : 0, -1), t, 0.12, -0.4, 0.7);
         if (pos === 4 && barN % 2 === 1) recorder(deg(Math.random() < 0.5 ? 1 : 4, 1), t, spb * 5, 0.035, 0.4);
         if (pos === 0 && barN % 4 === 2) drum(t, { pitch: 55, gain: 0.35, decay: 1.2, slap: 0, wet: 0.5 });
-        if (Math.random() < 0.03) breath(t, 1.2, 0.012);
       } else if (mood === "victory") {
         if (pos % 2 === 0) lute(deg([0, 4, 7, 4][pos / 2], -1), t, 0.12);
         if (pos === 0 || pos === 4) drum(t, { pitch: 80, gain: 0.35, decay: 0.4 });
@@ -159,10 +157,10 @@ export function createBGM() {
         if (pos % 2 === 1) jingle(t, 0.025);
       } else if (mood === "battle") {
         // 전쟁 북: 고조가 오를수록 패턴이 촘촘해짐
-        if (pos === 0 || pos === 4) drum(t, { pitch: 60, gain: 0.55, decay: 0.6, slap: 0.1, wet: 0.25 });
-        if (pos === 6 || (esc >= 2 && pos === 7)) drum(t, { pitch: 70, gain: 0.4, decay: 0.4, slap: 0.1 });
-        if (esc >= 1 && (pos === 2 || pos === 6)) drum(t, { pitch: 180, gain: 0.18, decay: 0.12, slap: 0.2 });
-        if (esc >= 3 && pos % 2 === 1) drum(t, { pitch: 220, gain: 0.08, decay: 0.08, slap: 0.12 });
+        if (pos === 0 || pos === 4) drum(t, { pitch: 60, gain: 0.55, decay: 0.6, slap: 0.03, wet: 0.25 });
+        if (pos === 6 || (esc >= 2 && pos === 7)) drum(t, { pitch: 70, gain: 0.4, decay: 0.4, slap: 0.03 });
+        if (esc >= 1 && (pos === 2 || pos === 6)) drum(t, { pitch: 180, gain: 0.2, decay: 0.12, slap: 0.03 });
+        if (esc >= 3 && pos % 2 === 1) drum(t, { pitch: 220, gain: 0.1, decay: 0.08, slap: 0 });
         // 류트를 빠르게 긁는 오스티나토
         lute(deg([0, 0, 3, 0, 4, 3, 2, 1][pos] - 7, 0), t, 0.1 + esc * 0.01, -0.3, 0.15);
         // 리코더 선율(고조 2+), 뿔나팔(고조 4+), 화음 강타(고조 6)
