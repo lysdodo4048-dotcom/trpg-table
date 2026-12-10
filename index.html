@@ -166,6 +166,16 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 .rt{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}.rt th,.rt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.toc a{font-size:14px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
 .rend{text-align:center;padding:18px 0}
+.memo summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
+.memo .cnt{font:700 13px "NEXON Lv1 Gothic",sans-serif;background:var(--red);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle}
+.memo .cnt:empty{display:none}
+.boons{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.boons li.b{border:1px solid var(--gold);background:light-dark(#fff8e6,#2f2614);border-radius:10px;padding:10px 12px}
+.boons li.b.used{opacity:.55;border-color:var(--line)}
+.boons b{font:700 16px "Maplestory",sans-serif;display:block}
+.boons p{margin:4px 0 8px;font-size:14px;white-space:pre-wrap}
+.boons .use{min-height:36px;padding:4px 12px;border-radius:8px;border:0;background:var(--felt);color:#fff;font:700 14px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.memo textarea{width:100%;margin-top:4px;font:15px "NEXON Lv1 Gothic",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -215,6 +225,13 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
         <div class="row"><button class="btn" type="submit">기록에 올리기</button><span class="soft" id="actS"></span></div>
       </form>
     </section>
+    <details class="panel memo" id="memoBox" open>
+      <summary>내 메모·보유 효과 <span id="boonN" class="cnt"></span></summary>
+      <ul class="boons" id="boons"><li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li></ul>
+      <label class="soft" for="memoT">자유 메모</label>
+      <textarea id="memoT" rows="4" placeholder="기억해 둘 이름, 단서, 약속 등을 적어 두세요. 자동 저장됩니다."></textarea>
+      <p class="soft" id="memoS"></p>
+    </details>
   </div>
 </main>
 <section class="party" aria-label="일행">
@@ -503,6 +520,20 @@ function renderCards(list){party=list;renderPick();
 
 
 
+
+/* ===== 메모·보유 효과: boons/{uid}/{id} {name,text,uses,left,t}, memos/{uid} {text,t} ===== */
+let boons={},memoTimer=null;
+function renderBoons(){
+ const list=Object.entries(boons||{}).map(([k,v])=>({...v,_k:k})).sort((a,b)=>num(a.t)-num(b.t));
+ const live=list.filter(b=>num(b.left)>0||b.uses==null);
+ $("boonN").textContent=live.length?live.length:"";
+ $("boons").innerHTML=list.length?list.map(b=>{const left=b.uses==null?null:num(b.left);const used=left===0;
+  return `<li class="b ${used?"used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${left==null?"":used?'<span class="soft">사용함</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 (남은 횟수 ${left})</button>`}</li>`}).join(""):'<li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li>';
+}
+$("boons").addEventListener("click",async e=>{const b=e.target.closest(".use");if(!b||!db||!me)return;const k=b.dataset.k;const it=boons[k];if(!it)return;
+ b.disabled=true;try{await db.doc("boons/"+me+"/"+k).set({...it,left:Math.max(0,num(it.left)-1)});await post({kind:"act",text:`✦ [${it.name}] 사용! ${$("actT").value.trim()?"":"(원하는 효과는 행동 칸에 적어 주세요)"}`})}catch(_){b.disabled=false}});
+$("memoT").addEventListener("input",()=>{clearTimeout(memoTimer);$("memoS").textContent="저장 중…";memoTimer=setTimeout(async()=>{try{localStorage.setItem("gm13-memo",$("memoT").value)}catch(_){}if(db&&me){try{await db.doc("memos/"+me).set({text:$("memoT").value.slice(0,5000),t:Date.now()});$("memoS").textContent="저장했습니다"}catch(_){$("memoS").textContent="이 기기에만 저장했습니다"}}else $("memoS").textContent="이 기기에만 저장했습니다"},700)});
+try{const m=localStorage.getItem("gm13-memo");if(m)$("memoT").value=m}catch(_){}
 /* ===== 가이드·규칙 창 ===== */
 const openOv=id=>{const o=$(id);o.classList.add("open");document.body.style.overflow="hidden";o.querySelector(".x").focus()};
 const closeOv=o=>{o.classList.remove("open");document.body.style.overflow=""};
@@ -534,6 +565,8 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(120)),s=>{logs=Object.values(s.val()||{});renderFeed()});
   D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
   D.onValue(R("state/turn"),s=>{turn=s.val();renderTurn()});
+  D.onValue(R("boons/"+me),s=>{boons=s.val()||{};renderBoons()});
+  D.onValue(R("memos/"+me),s=>{const v=s.val();if(v&&typeof v.text==="string"&&document.activeElement!==$("memoT"))$("memoT").value=v.text});
   D.onValue(R("chars"),s=>{const o=s.val()||{};const list=Object.entries(o).map(([k,v])=>({...v,_id:k}));renderCards(list);const mine=list.find(c=>c._id===me);if(mine&&!$("f_name").value)fillSheet(mine)});
  }catch(e){conn.textContent="연결하지 못했습니다";console.error(e)}
 }).catch(()=>{$("conn").textContent="설정 파일이 없습니다"});
