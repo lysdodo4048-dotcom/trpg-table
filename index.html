@@ -650,7 +650,7 @@ $("askT").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isC
 /* ===== 배경 음악 (bgm.js, state/bgm {mood,esc}) ===== */
 let bgm=null,bgmState={mood:"peace",esc:0},bgmMod=null;
 const bgmLabel=()=>{if(!bgmMod)return;$("bgmM").textContent=bgm&&bgm.on?bgmMod.MOOD_NAME[bgmState.mood]+(bgmState.mood==="battle"?" · 고조 "+(bgmState.esc||0):""):""};
-async function bgmLoad(){if(!bgmMod){bgmMod=await import("./bgm.js?v=2");bgm=bgmMod.createBGM();bgm.volume(+$("bgmV").value/100)}bgm.set(bgmState.mood,bgmState.esc)}
+async function bgmLoad(){if(!bgmMod){bgmMod=await import("./bgm.js?v=3");bgm=bgmMod.createBGM();bgm.volume(+$("bgmV").value/100)}bgm.set(bgmState.mood,bgmState.esc)}
 async function bgmOn(v){try{await bgmLoad();if(v)await bgm.start();else bgm.stop();$("bgmB").setAttribute("aria-pressed",v);$("bgmB").textContent=v?"♪ BGM 켜짐":"♪ BGM 꺼짐";try{localStorage.setItem("gm13-bgm",v?"1":"0")}catch(_){}bgmLabel()}catch(e){console.error(e)}}
 $("bgmB").onclick=()=>bgmOn(!(bgm&&bgm.on));
 $("bgmV").oninput=()=>{if(bgm)bgm.volume(+$("bgmV").value/100);try{localStorage.setItem("gm13-bgmv",$("bgmV").value)}catch(_){}};

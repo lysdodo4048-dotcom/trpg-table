@@ -72,9 +72,10 @@ export function createBGM() {
   }
   // 뿔나팔/관: 톱니파 + 필터 열림
   function horn(f, t, dur, gain = 0.06) {
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), g3 = ctx.createGain();
     o.type = "sawtooth"; o2.type = "sawtooth"; o.frequency.value = f; o2.frequency.value = f; o2.detune.value = 7;
-    lp.type = "lowpass"; lp.Q.value = 2; lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(1600, t + 0.15); lp.frequency.linearRampToValueAtTime(900, t + dur);
+    o3.type = "square"; o3.frequency.value = f * 2; g3.gain.value = 0.35; o3.connect(g3).connect(lp); o3.start(t); o3.stop(t + dur + 0.3);
+    lp.type = "lowpass"; lp.Q.value = 2; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(2600, t + 0.12); lp.frequency.linearRampToValueAtTime(1500, t + dur);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.08); g.gain.setValueAtTime(gain, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.25);
     o.connect(lp); o2.connect(lp); lp.connect(g); route(g, 0.5, 0.1);
     [o, o2].forEach(x => { x.start(t); x.stop(t + dur + 0.3) });
@@ -150,7 +151,7 @@ export function createBGM() {
         if (pos % 2 === 0) lute(deg([0, 4, 7, 4][pos / 2], -1), t, 0.12);
         if (pos === 0 || pos === 4) drum(t, { pitch: 80, gain: 0.35, decay: 0.4 });
         if (pos === 2 || pos === 6) drum(t, { pitch: 150, gain: 0.15, decay: 0.15, slap: 0.15 });
-        const n = tune[barN % 4][pos]; if (pos % 2 === 0) horn(deg(n, 0), t, spb * 1.6, 0.05);
+        const n = tune[barN % 4][pos]; if (pos % 2 === 0) horn(deg(n + 7, 0), t, spb * 1.6, 0.08);
         if (pos % 2 === 1) jingle(t, 0.025);
       } else if (mood === "battle") {
         // 전쟁 북: 고조가 오를수록 패턴이 촘촘해짐
@@ -163,8 +164,11 @@ export function createBGM() {
         // 리코더 선율(고조 2+), 뿔나팔(고조 4+), 화음 강타(고조 6)
         const n = tune[barN % 4][pos];
         if (esc >= 2 && pos % 2 === 0) recorder(deg(n, 1), t, spb * 1.8, 0.045 + esc * 0.003);
-        if (esc >= 4 && pos === 0) horn(deg(tune[barN % 4][0], -1), t, spb * 3.5, 0.05);
-        if (esc >= 6 && pos === 0 && barN % 2 === 0) [0, 2, 4].forEach(d => horn(deg(d, -1), t, spb * 6, 0.03));
+        // 뿔나팔 신호: 고조 4+ 매 마디, 고조 5+ 응답 나팔
+        if (esc >= 4 && pos === 0) horn(deg(tune[barN % 4][0] + 7, 0), t, spb * 3, 0.1);
+        if (esc >= 5 && pos === 4) horn(deg(tune[barN % 4][4] + 7, 0), t, spb * 2.5, 0.08);
+        // 고조 6: 두 마디마다 나팔 화음 팡파르
+        if (esc >= 6 && pos === 0 && barN % 2 === 0) [7, 9, 11].forEach(d => horn(deg(d, 0), t, spb * 6, 0.06));
       }
       step++; next += spb;
     }
