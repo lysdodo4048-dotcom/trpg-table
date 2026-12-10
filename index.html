@@ -187,6 +187,11 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 .boons b{font:700 16px "Maplestory",sans-serif;display:block}
 .boons p{margin:4px 0 8px;font-size:14px;white-space:pre-wrap}
 .boons .use{min-height:36px;padding:4px 12px;border-radius:8px;border:0;background:var(--felt);color:#fff;font:700 14px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.asks{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px;max-height:340px;overflow:auto}
+.asks li.q{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.asks .qq{display:block}.asks .qq b{color:var(--pc,var(--ink))}
+.asks .qa{display:block;margin-top:6px;padding:6px 8px;border-left:4px solid var(--red);background:light-dark(#fffaf0,#211a12);font-family:"Maplestory",sans-serif}
+.asks .qa.wait{border-left-color:var(--line);font-family:inherit;color:var(--soft)}
 .memo textarea{width:100%;margin-top:4px;font:15px "NEXON Lv1 Gothic",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
 </style>
 </head>
@@ -249,6 +254,13 @@ details.panel summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
       <label class="soft" for="memoT">자유 메모</label>
       <textarea id="memoT" rows="4" placeholder="기억해 둘 이름, 단서, 약속 등을 적어 두세요. 자동 저장됩니다."></textarea>
       <p class="soft" id="memoS"></p>
+    </details>
+    <details class="panel memo" id="askBox" open>
+      <summary>GM 자유소통 <span id="askN" class="cnt"></span></summary>
+      <p class="soft">규칙이나 캐릭터, 지금 상황에 대해 궁금한 것을 GM에게 물어보세요. 게임 진행과는 따로이며, 모든 플레이어가 함께 봅니다.</p>
+      <ul class="asks" id="askL"><li class="soft">아직 질문이 없습니다.</li></ul>
+      <form id="askF"><textarea id="askT" rows="2" placeholder="예: 우선권은 언제 굴리나요? / 원기는 어떻게 써요?" aria-label="GM에게 질문"></textarea>
+      <div class="row"><button class="btn ghost" type="submit">GM에게 묻기</button><span class="soft" id="askS"></span></div></form>
     </details>
   </div>
 </main>
@@ -579,7 +591,7 @@ $("bRules").onclick=()=>showRules("basic");
 $("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
 /* ===== AI GM 진행 버튼 ===== */
 let gmBusy=null,gmNotes="",boonsAll={},gmReady=false,lastTurn=null;
-import("./gm.js?v=5").then(m=>m.setupGM({
+import("./gm.js?v=6").then(m=>m.setupGM({
  ready:()=>gmReady&&!!db,busy:()=>gmBusy,myName,
  setBusy:v=>db.doc("state/gmbusy").set(v),
  state:()=>({logs,gms,party,scene,esc:escV,boonsAll,gmNotes}),
@@ -588,6 +600,19 @@ import("./gm.js?v=5").then(m=>m.setupGM({
  setTurn:v=>setTurn(v),prevTurn:()=>lastTurn,
  addBoon:(uid,b)=>db.collection("boons/"+uid).doc("a"+newId()).set(b)
 })).catch(e=>console.error(e));
+/* ===== GM 자유소통: ask/{id} {q,who,uid,t,a,at} ===== */
+let asks=[];
+function renderAsks(){const L=$("askL");if(!asks.length){L.innerHTML='<li class="soft">아직 질문이 없습니다.</li>';$("askN").textContent="";return}
+ const atBottom=L.scrollTop+L.clientHeight>=L.scrollHeight-20;
+ L.innerHTML=asks.map(x=>`<li class="q" style="--pc:${pcCol(x)}"><span class="qq"><b>${esc(x.who||"누군가")}:</b> ${esc(x.q)}</span>${x.a?`<span class="qa">GM: ${esc(x.a)}</span>`:`<span class="qa wait">GM 답변 대기 중…</span>`}</li>`).join("");
+ const w=asks.filter(x=>!x.a).length;$("askN").textContent=w?String(w):"";if(atBottom)L.scrollTop=L.scrollHeight}
+async function answerAsk(id,x){try{const m=await import("./gm.js?v=6");const key=m.getKeyVal();if(!key)return;
+ $("askS").textContent="GM이 답을 쓰고 있습니다…";const a=await m.askGM(key,x.q,{logs,gms,party},x.who);
+ if(a){await db.doc("ask/"+id).set({...x,a:a.slice(0,3000),at:Date.now()});$("askS").textContent=""}}catch(e){console.error(e);$("askS").textContent="자동 답변을 받지 못했습니다. GM이 직접 답할 때까지 기다려 주세요."}}
+$("askF").addEventListener("submit",async e=>{e.preventDefault();const q=$("askT").value.trim();if(!q)return;if(!db){$("askS").textContent="게임방에 연결된 뒤 물어봐 주세요.";return}
+ const id=newId(),x={q:q.slice(0,1000),who:myName(),uid:me||"",t:Date.now()};
+ try{await db.doc("ask/"+id).set(x);$("askT").value="";$("askS").textContent="질문을 올렸습니다.";answerAsk(id,x)}catch(_){$("askS").textContent="올리지 못했습니다. 연결을 확인하세요."}});
+$("askT").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("askF").requestSubmit()}});
 /* ===== 공유 연결 (Firebase Realtime Database) ===== */
 import("./config.js").then(async({firebaseConfig})=>{
  const conn=$("conn");
@@ -612,6 +637,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("state/turn"),s=>{turn=s.val();if(turn&&turn.mode!=="gm")lastTurn=turn;renderTurn()});
   D.onValue(R("state/gmbusy"),s=>{gmBusy=s.val()});
   D.onValue(R("boons"),s=>{boonsAll=s.val()||{}});
+  D.onValue(D.query(R("ask"),D.orderByChild("t"),D.limitToLast(40)),s=>{asks=Object.values(s.val()||{}).sort((a,b)=>num(a.t)-num(b.t));renderAsks()});
   D.onValue(R("gmnotes"),s=>{gmNotes=(s.val()||{}).text||""});
   gmReady=true;
   D.onValue(R("boons/"+me),s=>{boons=s.val()||{};renderBoons()});

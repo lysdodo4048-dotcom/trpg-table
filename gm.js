@@ -60,7 +60,7 @@ async function geminiModels(key) {
   const rank = n => (/-pro/.test(n) ? 2 : /lite/.test(n) ? 1 : 0) * 10 + (/preview|exp/.test(n) ? 1 : 0);
   return names.sort((a, b) => rank(a) - rank(b) || cmpVer(a, b));
 }
-async function callGemini(key, prompt, note) {
+async function callGemini(key, prompt, note, system = SYSTEM) {
   let saved = ""; try { saved = localStorage.getItem(GM_MODEL) || "" } catch (_) { }
   let list = await geminiModels(key);
   if (saved && list.includes(saved)) list = [saved, ...list.filter(n => n !== saved)];
@@ -69,7 +69,7 @@ async function callGemini(key, prompt, note) {
     note("GM이 다음 장면을 쓰고 있습니다… (" + model + ")");
     const r = await fetch(GURL + "models/" + model + ":generateContent", {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 16384 } }),
+      body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 16384 } }),
     });
     if (r.ok) {
       const j = await r.json();
@@ -85,18 +85,35 @@ async function callGemini(key, prompt, note) {
   }
   throw last || new Error("쓸 수 있는 Gemini 모델을 찾지 못했습니다.");
 }
-async function callClaude(key, prompt) {
+async function callClaude(key, prompt, system = SYSTEM) {
   const { default: Anthropic } = await import("https://esm.sh/@anthropic-ai/sdk");
   const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
   const res = await client.beta.messages.create({
     model: MODEL, max_tokens: 16000, thinking: { type: "adaptive" }, output_config: { effort: "medium" },
     betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-    system: SYSTEM, messages: [{ role: "user", content: prompt }],
+    system, messages: [{ role: "user", content: prompt }],
   });
   if (res.stop_reason === "refusal") throw new Error("모델이 이 요청에 답하지 않았습니다.");
   return res.content.filter(b => b.type === "text").map(b => b.text).join("");
 }
-export const callLLM = (key, prompt, note) => key.startsWith("sk-ant-") ? callClaude(key, prompt) : callGemini(key, prompt, note);
+export const callLLM = (key, prompt, note, system) => key.startsWith("sk-ant-") ? callClaude(key, prompt, system) : callGemini(key, prompt, note, system);
+
+const ASK_SYSTEM = `너는 13th Age(제13시대, 한국어 SRD https://sites.google.com/view/13age-srd-kr/) TRPG의 GM이다. 지금은 게임 밖 '자유소통' 창에서 플레이어의 질문에 답한다.
+- 규칙, 캐릭터 시트 수치, 지금까지 기록에 나온 사실, 판정 방법(무엇을 어떻게 굴리는지)에 대해 친절하고 정확하게 답한다. SRD 한국어 용어를 쓴다.
+- 이야기를 진행하거나 새로운 사건·사실·비밀을 만들어 내지 않는다. 캐릭터가 아직 모르는 것은 "게임 안에서 알아내야 하는 부분입니다"라고 답한다.
+- 주사위를 굴리지 않는다. 규칙이 확실하지 않으면 그렇다고 말하고 SRD에서 확인할 곳을 알려 준다.
+- 한국어로 3~8문장, 마크다운 제목·표·굵게 없이 쓴다.`;
+export async function askGM(key, q, st, who) {
+  const sheets = st.party.map(c => { const { _id, t, ...rest } = c; return `■ ${c.name || "이름 없음"} ${JSON.stringify(rest)}` }).join("\n");
+  const feed = [...st.logs.map(x => ({ ...x, src: "log" })), ...st.gms.map(x => ({ ...x, src: "gm" }))]
+    .sort((a, b) => (+a.t || 0) - (+b.t || 0)).slice(-30)
+    .map(x => x.src === "gm" ? `[GM] ${x.text}` : x.kind === "roll" ? `[${x.who}] 🎲 ${x.why || ""} ${x.line} → ${x.total}` : `[${x.who}] ${x.text}`).join("\n\n");
+  const prompt = `## 파티 캐릭터 시트\n${sheets}\n\n## 최근 기록\n${feed || "(없음)"}\n\n## ${who || "플레이어"}의 질문\n${q}`;
+  const out = await callLLM(key, prompt, () => { }, ASK_SYSTEM);
+  return out.replace(/<<<\s*STATE[\s\S]*?>>>/, "").trim();
+}
+export const hasKey = () => { try { return !!localStorage.getItem(KEY) } catch (_) { return false } };
+export const getKeyVal = () => { try { return localStorage.getItem(KEY) || "" } catch (_) { return "" } };
 
 export function setupGM(api) {
   const $ = id => document.getElementById(id);
