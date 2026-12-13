@@ -677,7 +677,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   const D=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
   const app=A.initializeApp(firebaseConfig);const rt=D.getDatabase(app);
   const R=p=>D.ref(rt,"rooms/"+room+"/"+p);
-  try{me=localStorage.getItem("gm13-uid");if(!me){me="p"+Math.random().toString(36).slice(2,12);localStorage.setItem("gm13-uid",me)}}catch(_){me="p"+Math.random().toString(36).slice(2,12)}
+  try{const q=new URLSearchParams(location.search).get("me");if(q&&/^p[a-z0-9]{6,16}$/.test(q)){localStorage.setItem("gm13-uid",q);history.replaceState(null,"",location.pathname+location.hash)}me=localStorage.getItem("gm13-uid");if(!me){me="p"+Math.random().toString(36).slice(2,12);localStorage.setItem("gm13-uid",me)}}catch(_){me="p"+Math.random().toString(36).slice(2,12)}
   db={doc:p=>({set:o=>D.set(R(p),o)}),collection:c=>({doc:id=>({set:o=>D.set(R(c+"/"+id),o)})})};
   D.onValue(D.ref(rt,".info/connected"),s=>{conn.textContent=s.val()?"함께 연결됨":"연결 끊김, 다시 잇는 중"});
   D.onValue(R("state/scene"),s=>{if(s.exists()){scene={...scene,...s.val()};draw()}});
