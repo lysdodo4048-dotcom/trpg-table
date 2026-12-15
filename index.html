@@ -220,7 +220,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
 <header>
   <h1>13시대 GM 테이블</h1>
   <span id="conn">연결 중…</span>
-  <span class="bgm"><button class="tbtn" id="bgmB" aria-pressed="false" title="배경 음악 켜기/끄기">♪ BGM 꺼짐</button><input id="bgmV" type="range" min="0" max="100" value="50" aria-label="BGM 음량"><span class="soft" id="bgmM"></span></span>
+  <span class="bgm"><button class="tbtn" id="bgmB" aria-pressed="false" title="배경 음악 켜기/끄기">♪ BGM 꺼짐</button><input id="bgmV" type="range" min="0" max="100" value="50" aria-label="BGM 음량"><span class="soft" id="bgmM"></span><button class="tbtn" id="myB" title="내 기기에 있는 음악 파일(mp3 여러 개 또는 zip)을 BGM으로 씁니다. 파일은 이 기기 브라우저에만 저장됩니다.">🎵 음악 파일</button><button class="tbtn" id="myX" hidden title="음악 파일을 지우고 기본 합성 BGM으로 돌아갑니다">합성음으로</button><input type="file" id="myF" accept="audio/*,.mp3,.ogg,.m4a,.zip" multiple hidden></span>
   <button class="tbtn" id="showOpts" aria-pressed="false" title="GM 서술 끝의 선택지 예시를 보이거나 숨깁니다">선택지 예시 숨김</button>
   <div class="turnbox"><p id="turn" aria-live="polite"><span class="dot"></span><span id="turnT">차례 정보를 기다리는 중입니다</span></p><button class="tbtn" id="turnEdit" aria-expanded="false">차례 바꾸기</button></div>
   <div class="turnpick" id="turnPick" hidden></div>
@@ -694,14 +694,60 @@ const setOpts=v=>{document.body.classList.toggle("opts",v);$("showOpts").setAttr
 try{setOpts(localStorage.getItem("gm13-opts")==="1")}catch(_){}
 $("showOpts").onclick=()=>setOpts(!document.body.classList.contains("opts"));
 /* ===== 배경 음악 (bgm.js, state/bgm {mood,esc}) ===== */
-let bgm=null,bgmState={mood:"peace",esc:0},bgmMod=null;
-const bgmLabel=()=>{if(!bgmMod)return;$("bgmM").textContent=bgm&&bgm.on?bgmMod.MOOD_NAME[bgmState.mood]+(bgmState.mood==="battle"?" · 고조 "+(bgmState.esc||0):""):""};
+let bgm=null,bgmState={mood:"peace",esc:0},bgmMod=null,musicOn=false;
+/* 내 음악: 플레이어 기기의 음악 파일을 IndexedDB에 두고 재생 (저장소·서버에는 올리지 않음)
+   GM은 state/bgm {mood, esc, track} 로 고름. track(파일 앞 번호)이 있으면 그 곡, 없으면 분위기별 기본 곡 */
+const MOOD_KO={peace:"평온",road:"여정",tension:"긴장",battle:"전투",victory:"승리",sorrow:"슬픔"};
+const OST_MOOD={peace:[9,13,11],road:[6,1],tension:[8,3],battle:[2,7],victory:[10,4],sorrow:[5,12]};
+let myTracks=[],myCur=null;const myA=new Audio();myA.loop=true;myA.preload="auto";
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open("gm13-music",1);r.onupgradeneeded=()=>r.result.createObjectStore("t");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const trackNo=(name,i)=>{const m=String(name).replace(/^.*\//,"").match(/^\s*(\d+)/);return m?+m[1]:100+i};
+const prettyName=n=>String(n).replace(/^.*\//,"").replace(/\.[a-z0-9]+$/i,"").replace(/#U([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/^\s*\d+\s*[.\-_ ]\s*/,"");
+async function unzipAudio(file){/* zip 중앙 디렉터리를 읽어 음악 파일만 꺼냄 (저장 또는 deflate) */
+ const buf=await file.arrayBuffer(),dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+ for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error("zip 형식이 아닙니다");
+ const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+ for(let k=0;k<cnt;k++){if(dv.getUint32(p,true)!==0x02014b50)break;
+  const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),flag=dv.getUint16(p+8,true);
+  const nb=u8.subarray(p+46,p+46+nl);let name;try{name=new TextDecoder(flag&2048?"utf-8":"utf-8",{fatal:true}).decode(nb)}catch(_){try{name=new TextDecoder("euc-kr").decode(nb)}catch(__){name="track"+k}}
+  p+=46+nl+xl+cl;
+  if(!/\.(mp3|ogg|m4a|wav|flac|opus)$/i.test(name))continue;
+  const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u8.subarray(ds,ds+csz);
+  let blob;if(meth===0)blob=new Blob([raw]);else if(meth===8)blob=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();else continue;
+  out.push({name,blob:new Blob([blob],{type:/\.ogg$/i.test(name)?"audio/ogg":/\.m4a$/i.test(name)?"audio/mp4":"audio/mpeg"})})}
+ return out}
+async function myLoad(){try{const d=await idb();const all=await new Promise(ok=>{const q=d.transaction("t").objectStore("t").getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])});
+ myTracks.forEach(t=>URL.revokeObjectURL(t.url));myTracks=all.map(x=>({n:x.n,name:x.name,url:URL.createObjectURL(x.blob)})).sort((a,b)=>a.n-b.n);myUi();if(musicOn)bgmOn(true)}catch(e){console.error(e)}}
+async function mySave(items){const d=await idb();await new Promise((ok,no)=>{const tx=d.transaction("t","readwrite"),st=tx.objectStore("t");st.clear();items.forEach((f,i)=>st.put({n:trackNo(f.name,i),name:f.name,blob:f.blob},String(i)));tx.oncomplete=ok;tx.onerror=()=>no(tx.error)});await myLoad()}
+async function myClear(){const d=await idb();await new Promise(ok=>{const tx=d.transaction("t","readwrite");tx.objectStore("t").clear();tx.oncomplete=ok});myStop();myCur=null;await myLoad();if(musicOn)bgmOn(true)}
+function myUi(){$("myB").textContent=myTracks.length?`🎵 내 음악 ${myTracks.length}곡`:"🎵 음악 파일";$("myX").hidden=!myTracks.length}
+function myPick(){const tr=+bgmState.track;if(tr){const t=myTracks.find(x=>x.n===tr);if(t)return t}
+ const want=(OST_MOOD[bgmState.mood]||[]).map(n=>myTracks.find(x=>x.n===n)).filter(Boolean);
+ if(myCur&&want.includes(myCur))return myCur;if(want.length)return want[0];
+ const keys=Object.keys(OST_MOOD),i=Math.max(0,keys.indexOf(bgmState.mood));return myTracks[i%myTracks.length]}
+let myFadeT=null;function myFade(to,ms,done){clearInterval(myFadeT);const from=myA.volume,st=performance.now();myFadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-st)/ms);myA.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(myFadeT);done&&done()}},50)}
+const myVol=()=>Math.pow(+$("bgmV").value/100,1.6);
+function myPlay(){if(!myTracks.length)return;const t=myPick();if(!t)return;
+ if(t===myCur&&!myA.paused){myFade(myVol(),600);return}
+ const go=()=>{myCur=t;myA.src=t.url;myA.currentTime=0;myA.volume=0;myA.play().then(()=>myFade(myVol(),1800)).catch(e=>console.error(e));bgmLabel()};
+ if(!myA.paused&&myCur)myFade(0,900,go);else go()}
+function myStop(){if(!myA.paused)myFade(0,700,()=>myA.pause())}
+const bgmLabel=()=>{if(!musicOn){$("bgmM").textContent="";return}const m=MOOD_KO[bgmState.mood]||"";$("bgmM").textContent=myTracks.length&&myCur?`${m} · ${prettyName(myCur.name)}`:m+(bgmState.mood==="battle"?" · 고조 "+(bgmState.esc||0):"")};
 async function bgmLoad(){if(!bgmMod){bgmMod=await import("./bgm.js?v=5");bgm=bgmMod.createBGM();bgm.volume(+$("bgmV").value/100)}bgm.set(bgmState.mood,bgmState.esc)}
-async function bgmOn(v){try{await bgmLoad();if(v)await bgm.start();else bgm.stop();$("bgmB").setAttribute("aria-pressed",v);$("bgmB").textContent=v?"♪ BGM 켜짐":"♪ BGM 꺼짐";try{localStorage.setItem("gm13-bgm",v?"1":"0")}catch(_){}bgmLabel()}catch(e){console.error(e)}}
-$("bgmB").onclick=()=>bgmOn(!(bgm&&bgm.on));
-$("bgmV").oninput=()=>{if(bgm)bgm.volume(+$("bgmV").value/100);try{localStorage.setItem("gm13-bgmv",$("bgmV").value)}catch(_){}};
+async function bgmOn(v){try{musicOn=v;if(v&&myTracks.length){if(bgm&&bgm.on)bgm.stop();myPlay()}else if(v){myStop();await bgmLoad();if(!bgm.on)await bgm.start()}else{if(bgm&&bgm.on)bgm.stop();myStop()}
+ $("bgmB").setAttribute("aria-pressed",v);$("bgmB").textContent=v?"♪ BGM 켜짐":"♪ BGM 꺼짐";try{localStorage.setItem("gm13-bgm",v?"1":"0")}catch(_){}bgmLabel()}catch(e){console.error(e)}}
+$("bgmB").onclick=()=>bgmOn(!musicOn);
+$("bgmV").oninput=()=>{if(bgm)bgm.volume(+$("bgmV").value/100);if(!myA.paused){clearInterval(myFadeT);myA.volume=myVol()}try{localStorage.setItem("gm13-bgmv",$("bgmV").value)}catch(_){}};
+$("myB").onclick=()=>$("myF").click();
+$("myX").onclick=()=>myClear();
+$("myF").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;const lab=$("myB").textContent;$("myB").textContent="🎵 불러오는 중…";
+ try{let items=[];for(const f of fs){if(/\.zip$/i.test(f.name))items.push(...await unzipAudio(f));else if(/^audio\//.test(f.type)||/\.(mp3|ogg|m4a|wav|flac|opus)$/i.test(f.name))items.push({name:f.name,blob:f})}
+  if(!items.length){$("myB").textContent=lab;alert("음악 파일을 찾지 못했어요. mp3 파일들이나 그걸 담은 zip을 골라 주세요.");return}
+  await mySave(items);if(!musicOn)bgmOn(true)}catch(err){console.error(err);$("myB").textContent=lab;alert("음악 파일을 불러오지 못했어요: "+err.message)}};
+myLoad();
 try{const v=localStorage.getItem("gm13-bgmv");if(v)$("bgmV").value=v;if(localStorage.getItem("gm13-bgm")==="1"){const go=()=>{removeEventListener("pointerdown",go);bgmOn(true)};addEventListener("pointerdown",go)}}catch(_){}
-function bgmApply(v){bgmState={mood:(v&&v.mood)||"peace",esc:+(v&&v.esc)||0};if(bgmState.mood==="battle"&&bgmState.esc!==escV)setEsc(bgmState.esc,true);if(bgm)bgm.set(bgmState.mood,bgmState.esc);bgmLabel()}
+function bgmApply(v){bgmState={mood:(v&&v.mood)||"peace",esc:+(v&&v.esc)||0,track:+(v&&v.track)||0};if(bgmState.mood==="battle"&&bgmState.esc!==escV)setEsc(bgmState.esc,true);if(bgm)bgm.set(bgmState.mood,bgmState.esc);if(musicOn&&myTracks.length)myPlay();bgmLabel()}
 /* ===== 공유 연결 (Firebase Realtime Database) ===== */
 import("./config.js").then(async({firebaseConfig})=>{
  const conn=$("conn");
