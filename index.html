@@ -384,7 +384,43 @@ function cropSvg(s){
  h+=(s.places||[]).map(p=>mapPlace(p,T)).join("");
  h+=`<rect width="800" height="480" fill="url(#vg2)" pointer-events="none"/>`+frame(s.title);
  return h}
+/* 장면 스케치: GM이 서술에 맞춰 그리는 그림판풍 약도. state/scene.sketch = [{t:종류,...}] */
+const skC=v=>/^#[0-9a-f]{3,8}$/i.test(String(v||""))?v:null;
+function sketchItem(o){const t=String(o.t||""),x=num(o.x),y=num(o.y),w=num(o.w)||40,h=num(o.h)||40,r=num(o.r)||20,rot=num(o.rot),f=skC(o.fill),st=skC(o.stroke)||"#3a2a1a",sw=num(o.sw)||3,lab=o.label?`<text x="${x+(t==="rect"||t==="room"?w/2:0)}" y="${y+(t==="rect"||t==="room"?h/2+6:(num(o.ly)||r+22))}" text-anchor="middle" font-family="Maplestory" font-size="${num(o.fs)||16}" fill="#3a2a1a" stroke="#f6ecd4" stroke-width="4" style="paint-order:stroke">${esc(o.label)}</text>`:"";
+ const g=(inner,cx,cy)=>`<g transform="translate(${cx} ${cy}) rotate(${rot})">${inner}</g>`;
+ const S=`stroke="${st}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"`;
+ let s="";
+ switch(t){
+  case"room":s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${num(o.rx)}" fill="${f||"#e9dcc0"}" stroke="${st}" stroke-width="${num(o.sw)||7}"/>`;return [s,(o.label?`<text x="${x+10}" y="${y+24}" font-family="Maplestory" font-size="${num(o.fs)||16}" fill="#3a2a1a" opacity=".75">${esc(o.label)}</text>`:"")];
+  case"rect":s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${num(o.rx)}" fill="${f||"none"}" ${S}/>`;break;
+  case"circle":s=`<circle cx="${x}" cy="${y}" r="${r}" fill="${f||"none"}" ${S}/>`;break;
+  case"line":s=`<line x1="${x}" y1="${y}" x2="${num(o.x2)}" y2="${num(o.y2)}" ${S} ${o.dash?'stroke-dasharray="10 8"':""}/>`;break;
+  case"path":s=`<path d="${okPath(o.d)}" fill="${f||"none"}" ${S} ${o.dash?'stroke-dasharray="10 8"':""}/>`;break;
+  case"text":return ["",`<text x="${x}" y="${y}" text-anchor="middle" font-family="Maplestory" font-size="${num(o.fs)||18}" fill="${skC(o.fill)||"#3a2a1a"}" transform="rotate(${rot} ${x} ${y})">${esc(o.label||o.text)}</text>`];
+  case"table":{const n=Math.min(8,num(o.seats)||4);let ch="";for(let i=0;i<n;i++){const a=i/n*Math.PI*2;ch+=`<circle cx="${Math.cos(a)*(r+14)}" cy="${Math.sin(a)*(r+14)}" r="8" fill="#b98a55" ${S}/>`}s=g(ch+`<circle r="${r}" fill="${f||"#a8743f"}" ${S}/>`,x,y);break}
+  case"longtable":{let ch="";const n=Math.max(1,Math.round(w/40));for(let i=0;i<n;i++){const cx=-w/2+20+i*(w-40)/Math.max(1,n-1);ch+=`<rect x="${cx-8}" y="${-h/2-22}" width="16" height="14" rx="3" fill="#b98a55" ${S}/><rect x="${cx-8}" y="${h/2+8}" width="16" height="14" rx="3" fill="#b98a55" ${S}/>`}s=g(ch+`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="${f||"#a8743f"}" ${S}/>`,x,y);break}
+  case"bar":s=g(`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="6" fill="${f||"#7a5230"}" ${S}/><line x1="${-w/2+8}" y1="0" x2="${w/2-8}" y2="0" stroke="#5a3b22" stroke-width="2"/>`,x,y);break;
+  case"barrel":s=g(`<circle r="${r||14}" fill="${f||"#9a6a38"}" ${S}/><circle r="${(r||14)*.55}" fill="none" stroke="${st}" stroke-width="2"/>`,x,y);break;
+  case"chest":s=g(`<rect x="-18" y="-12" width="36" height="24" rx="3" fill="${f||"#8a5a2b"}" ${S}/><line x1="-18" y1="-3" x2="18" y2="-3" stroke="${st}" stroke-width="2"/><rect x="-4" y="-6" width="8" height="8" fill="#d8b04a" stroke="${st}" stroke-width="1.5"/>`,x,y);break;
+  case"bed":s=g(`<rect x="${-w/2}" y="${-h/2}" width="${w||50}" height="${h||80}" rx="6" fill="${f||"#c9a77c"}" ${S}/><rect x="${-w/2+6}" y="${-h/2+6}" width="${(w||50)-12}" height="16" rx="5" fill="#f3ead6" ${S}/>`,x,y);break;
+  case"fire":s=g(`<path d="M-14 10Q-16 -6 -4 -18Q-6 -6 2 -6Q2 -16 8 -22Q16 -6 14 10Z" fill="#e8752a" stroke="#7a2e10" stroke-width="2.5"/><path d="M-6 10Q-6 0 0 -8Q4 0 6 10Z" fill="#ffd24a"/>`,x,y);break;
+  case"fireplace":s=g(`<rect x="${-(w||70)/2}" y="-16" width="${w||70}" height="32" rx="3" fill="#8d8578" ${S}/><path d="M-14 12Q-16 -2 -4 -12Q-6 -2 2 -2Q2 -10 8 -16Q16 -2 14 12Z" fill="#e8752a" stroke="#7a2e10" stroke-width="2"/>`,x,y);break;
+  case"door":s=g(`<rect x="${-(w||36)/2}" y="-6" width="${w||36}" height="12" fill="${f||"#7a5230"}" ${S}/><path d="M${-(w||36)/2} 6A${w||36} ${w||36} 0 0 0 ${(w||36)/2} ${6}" fill="none" stroke="${st}" stroke-width="1.5" stroke-dasharray="4 4"/>`,x,y);break;
+  case"stairs":{const n=6,W=w||40,H=h||60;let l="";for(let i=1;i<n;i++)l+=`<line x1="${-W/2}" y1="${-H/2+i*H/n}" x2="${W/2}" y2="${-H/2+i*H/n}" stroke="${st}" stroke-width="2"/>`;s=g(`<rect x="${-W/2}" y="${-H/2}" width="${W}" height="${H}" fill="${f||"#cfc3a8"}" ${S}/>`+l,x,y);break}
+  case"tree":s=g(`<circle r="${r||18}" fill="${f||"#6f8f4e"}" ${S}/><circle cx="${-(r||18)*.35}" cy="${-(r||18)*.3}" r="${(r||18)*.4}" fill="#86a862"/>`,x,y);break;
+  case"rock":s=g(`<path d="M-${r} 6L-${r*.6} -${r*.7}L${r*.3} -${r}L${r} -${r*.2}L${r*.7} ${r*.7}L-${r*.4} ${r*.8}Z" fill="${f||"#a29a8c"}" ${S}/>`,x,y);break;
+  case"house":s=g(`<rect x="${-(w||60)/2}" y="${-(h||44)/2}" width="${w||60}" height="${h||44}" fill="${f||"#c79a6a"}" ${S}/><path d="M${-(w||60)/2-6} ${-(h||44)/2}L0 ${-(h||44)/2-26}L${(w||60)/2+6} ${-(h||44)/2}Z" fill="#9a4a32" ${S}/>`,x,y);break;
+  case"wall":s=`<path d="${okPath(o.d)}" fill="none" stroke="${st}" stroke-width="${num(o.sw)||8}" stroke-linecap="round" stroke-linejoin="round"/>`;break;
+  case"water":s=`<path d="${okPath(o.d)}" fill="${f||"none"}" stroke="#6f9bb0" stroke-width="${num(o.sw)||10}" stroke-linecap="round"/>`;break;
+  case"torch":s=g(`<line x1="0" y1="10" x2="0" y2="-4" stroke="#5a3b22" stroke-width="4"/><path d="M-5 -4Q-6 -12 0 -18Q6 -12 5 -4Z" fill="#f0a030" stroke="#7a2e10" stroke-width="1.5"/>`,x,y);break;
+  case"mark":s=g(`<circle r="${r||12}" fill="#b3261e33" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="5 4"/><text y="6" text-anchor="middle" font-size="16" font-weight="800" fill="#b3261e">!</text>`,x,y);break;
+  default:return["",""];
+ }
+ return [s,lab]}
+function sketchSvg(s){
+ return `<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${num(s.seed)||3}"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter><pattern id="pp2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#a08a60" opacity=".3"/></pattern><radialGradient id="vg3" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".4"/></radialGradient></defs><rect width="800" height="480" fill="${skC(s.bg)||"#f3e9d2"}"/><rect width="800" height="480" fill="url(#pp2)"/>${(()=>{const L=(Array.isArray(s.sketch)?s.sketch:[]).slice(0,300).map(sketchItem);return `<g filter="url(#rough)">${L.map(a=>a[0]).join("")}</g>`+L.map(a=>a[1]).join("")})()}<rect width="800" height="480" fill="url(#vg3)" pointer-events="none"/>`}
 function sceneSvg(s){
+ if(s.sketch)return sketchSvg(s);
  if(s.crop)return cropSvg(s);
  let h=`<defs><pattern id="pp" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".6" fill="#a08a60" opacity=".35"/></pattern><radialGradient id="vg" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".45"/></radialGradient></defs><rect width="800" height="480" fill="#ead9b2"/><rect width="800" height="480" fill="url(#pp)"/>`;
  if(s.kind==="battle"){
@@ -680,7 +716,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   try{const q=new URLSearchParams(location.search).get("me");if(q&&/^p[a-z0-9]{6,16}$/.test(q)){localStorage.setItem("gm13-uid",q);history.replaceState(null,"",location.pathname+location.hash)}me=localStorage.getItem("gm13-uid");if(!me){me="p"+Math.random().toString(36).slice(2,12);localStorage.setItem("gm13-uid",me)}}catch(_){me="p"+Math.random().toString(36).slice(2,12)}
   db={doc:p=>({set:o=>D.set(R(p),o)}),collection:c=>({doc:id=>({set:o=>D.set(R(c+"/"+id),o)})})};
   D.onValue(D.ref(rt,".info/connected"),s=>{conn.textContent=s.val()?"함께 연결됨":"연결 끊김, 다시 잇는 중"});
-  D.onValue(R("state/scene"),s=>{if(s.exists()){scene={...scene,...s.val()};draw()}});
+  D.onValue(R("state/scene"),s=>{if(s.exists()){scene={tokens:[],...s.val()};draw()}});
   D.onValue(R("state/empire"),s=>{if(s.exists()){emp={...emp,...s.val()};draw()}});
   D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){view=v.view==="scene"?"scene":"empire";draw()}});
   D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay===true;draw()});
