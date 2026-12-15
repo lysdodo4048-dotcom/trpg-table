@@ -268,7 +268,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
     </section>
     <details class="panel memo" id="memoBox" open>
       <summary>내 메모·보유 효과 <span id="boonN" class="cnt"></span></summary>
-      <ul class="boons" id="boons"><li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li></ul>
+      <label class="soft" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showUsed"> 사용한 효과 보기 <span id="usedN"></span></label><ul class="boons" id="boons"><li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li></ul>
       <label class="soft" for="memoT">자유 메모</label>
       <textarea id="memoT" rows="4" placeholder="기억해 둘 이름, 단서, 약속 등을 적어 두세요. 자동 저장됩니다."></textarea>
       <p class="soft" id="memoS"></p>
@@ -655,9 +655,13 @@ function renderBoons(){
  const list=Object.entries(boons||{}).map(([k,v])=>({...v,_k:k})).sort((a,b)=>num(a.t)-num(b.t));
  const perm=b=>b.uses==null||num(b.uses)===0;const live=list.filter(b=>num(b.left)>0||perm(b));
  $("boonN").textContent=live.length?live.length:"";
- $("boons").innerHTML=list.length?list.map(b=>{const left=perm(b)?null:num(b.left);const used=left===0;
-  return `<li class="b ${used?"used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${left==null?'<span class="soft">보유 중</span>':used?'<span class="soft">사용함</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 (남은 횟수 ${left})</button>`}</li>`}).join(""):'<li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li>';
+ const usedL=list.filter(b=>!perm(b)&&num(b.left)===0);$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
+ const shown=$("showUsed").checked?list:live;
+ $("boons").innerHTML=shown.length?shown.map(b=>{const left=perm(b)?null:num(b.left);const used=left===0;
+  return `<li class="b ${used?"used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${left==null?'<span class="soft">보유 중</span>':used?'<span class="soft">사용함</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 (남은 횟수 ${left})</button>`}</li>`}).join(""):'<li class="soft">'+(list.length?"지금 가진 효과가 없습니다.":"GM이 준 아이템이나 효과가 여기에 쌓입니다.")+'</li>';
 }
+try{$("showUsed").checked=localStorage.getItem("gm13-showused")==="1"}catch(_){}
+$("showUsed").onchange=()=>{try{localStorage.setItem("gm13-showused",$("showUsed").checked?"1":"0")}catch(_){}renderBoons()};
 $("boons").addEventListener("click",async e=>{const b=e.target.closest(".use");if(!b||!db||!me)return;const k=b.dataset.k;const it=boons[k];if(!it)return;
  b.disabled=true;try{await db.doc("boons/"+me+"/"+k).set({...it,left:Math.max(0,num(it.left)-1)});await post({kind:"act",text:`✦ [${it.name}] 사용! ${$("actT").value.trim()?"":"(원하는 효과는 행동 칸에 적어 주세요)"}`})}catch(_){b.disabled=false}});
 $("memoT").addEventListener("input",()=>{clearTimeout(memoTimer);$("memoS").textContent="저장 중…";memoTimer=setTimeout(async()=>{try{localStorage.setItem("gm13-memo",$("memoT").value)}catch(_){}if(db&&me){try{await db.doc("memos/"+me).set({text:$("memoT").value.slice(0,5000),t:Date.now()});$("memoS").textContent="저장했습니다"}catch(_){$("memoS").textContent="이 기기에만 저장했습니다"}}else $("memoS").textContent="이 기기에만 저장했습니다"},700)});
