@@ -64,6 +64,9 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .soft{margin:0;color:var(--soft);font-size:14px}
 .chk{font-size:14px;display:inline-flex;gap:6px;align-items:center;margin-top:6px}
 .feed{position:relative;list-style:none;margin:0;padding:0;max-height:460px;overflow:auto;display:grid;gap:8px}
+.feedgrip{height:16px;margin-top:4px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;border-radius:6px;user-select:none}
+.feedgrip span{width:56px;height:5px;border-radius:3px;background:var(--soft);opacity:.5}
+.feedgrip:hover span,.feedgrip:focus-visible span,.feedgrip.on span{opacity:1;background:var(--red)}
 .feed li{padding:10px 12px;border-radius:8px;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 .feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Maplestory",sans-serif;font-weight:400;font-size:17px}
 .feed .gimg{display:block;margin-top:10px;max-width:360px}
@@ -243,6 +246,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
     <section class="panel" aria-label="진행 기록">
       <h2>진행 기록</h2>
       <ul class="feed" id="feed"><li>아직 기록이 없습니다. GM의 첫 서술을 기다리는 중입니다.</li></ul>
+      <div class="feedgrip" id="feedGrip" role="separator" aria-orientation="horizontal" aria-label="진행 기록 높이 조절" tabindex="0" title="끌어서 높이 조절 · 두 번 누르면 원래 크기"><span></span></div>
     </section>
   </div>
   <div class="col">
@@ -530,6 +534,17 @@ function renderFeed(){
  if(fresh){const li=f.querySelector(`li[data-gt="${newT}"]`);if(li)f.scrollTop=li.offsetTop-4;if(typ)typ.h=setTimeout(typeStep,TYPE_MS)}
  else if(!typ)f.scrollTop=f.scrollHeight;
 }
+/* 진행 기록 높이 조절: 아래 손잡이를 끌거나 위/아래 화살표. 높이는 이 기기에 저장, 두 번 누르면 원래대로 */
+(()=>{const f=$("feed"),g=$("feedGrip"),K="gm13-feedh",MIN=180,max=()=>Math.max(MIN,innerHeight*0.9);
+ const set=h=>{if(h==null){f.style.maxHeight="";f.style.height="";try{localStorage.removeItem(K)}catch(_){}return}h=Math.round(Math.min(max(),Math.max(MIN,h)));f.style.maxHeight="none";f.style.height=h+"px";try{localStorage.setItem(K,h)}catch(_){}};
+ try{const v=+localStorage.getItem(K);if(v)set(v)}catch(_){}
+ let y0=0,h0=0;
+ g.addEventListener("pointerdown",e=>{y0=e.clientY;h0=f.getBoundingClientRect().height;g.setPointerCapture(e.pointerId);g.classList.add("on");e.preventDefault()});
+ g.addEventListener("pointermove",e=>{if(g.classList.contains("on"))set(h0+e.clientY-y0)});
+ const end=()=>g.classList.remove("on");g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
+ g.addEventListener("dblclick",()=>set(null));
+ g.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();set(f.getBoundingClientRect().height+(e.key==="ArrowDown"?40:-40))}});
+})();
 const myName=()=>$("f_name").value.trim()||"이름 없는 모험가";
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 async function post(data){if(!db)return false;try{await db.collection("log").doc(newId()).set({...data,who:myName(),uid:me||"",t:Date.now()});autoJoin();return true}catch(e){return false}}
