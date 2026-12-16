@@ -66,6 +66,8 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feed{position:relative;list-style:none;margin:0;padding:0;max-height:460px;overflow:auto;display:grid;gap:8px}
 .feed li{padding:10px 12px;border-radius:8px;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 .feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Maplestory",sans-serif;font-weight:400;font-size:17px}
+.feed .gimg{display:block;margin-top:10px;max-width:360px}
+.feed .gimg img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .feed li.roll{border-left:5px solid var(--felt)}
 .feed li.pc{border-left:5px solid var(--pc);background:color-mix(in srgb,var(--pc) 7%,transparent)}
 .feed li.pc .who{color:var(--pc)}
@@ -509,6 +511,8 @@ $("feed").addEventListener("click",e=>{if(e.target.closest("li.typing"))skipType
 for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("feed").addEventListener(ev,()=>{if(typ)typ.follow=false},{passive:true});
 const PCC=["#2f6fb0","#3d8a4f","#8a55c4","#1f8f8f","#d07a1a","#c0508e","#9c8a20","#4f62c8"];
 const pcCol=x=>{const k=String(x.uid||x.who||"");let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return PCC[h%PCC.length]};
+/* GM 서술에 붙는 장면 그림: gm/{id}.img = "art/scenes/파일.jpg" (저장소 안 경로만 허용) */
+const IMGOK=/^art\/[A-Za-z0-9_\/.-]+\.(jpe?g|png|webp)$/;
 function renderFeed(){
  const all=[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t)).slice(-150);
  if(!all.length)return;
@@ -517,7 +521,7 @@ function renderFeed(){
  else for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);fresh=x}}
  if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
  $("feed").innerHTML=all.map(x=>{
-  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span></li>`}
+  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span>${!on&&IMGOK.test(x.img||"")?`<a class="gimg" href="${esc(x.img)}" target="_blank" rel="noopener"><img src="${esc(x.img)}" alt="${esc(x.cap||"장면 그림")}" loading="lazy"></a>`:""}</li>`}
   if(x.kind==="roll")return `<li class="roll pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
   return `<li class="pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
  const f=$("feed");
