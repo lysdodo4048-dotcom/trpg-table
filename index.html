@@ -204,6 +204,11 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
 .rt{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}.rt th,.rt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.toc a{font-size:14px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
 .rend{text-align:center;padding:18px 0}
+.mtabs{display:flex;gap:8px;flex-wrap:wrap}
+.mtabs button{flex:1 1 0;min-width:110px;min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fff8e6,#2a2116);color:var(--ink);font:700 16px "Maplestory",sans-serif;cursor:pointer;white-space:nowrap}
+.mtabs button[aria-selected="true"]{background:var(--felt);border-color:var(--felt);color:#fff}
+.mtabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mpane{margin-top:10px}
 .memo summary{cursor:pointer;font:700 18px "Maplestory",sans-serif}
 .memo .cnt{font:700 13px "NEXON Lv1 Gothic",sans-serif;background:var(--red);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle}
 .memo .cnt:empty{display:none}
@@ -277,13 +282,20 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
         <p class="soft" id="actS"></p>
       </form>
     </section>
-    <details class="panel memo" id="memoBox" open>
-      <summary>내 메모·아이템·효과 <span id="boonN" class="cnt"></span></summary>
-      <label class="soft" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showUsed"> 사용한 효과 보기 <span id="usedN"></span></label><ul class="boons" id="boons"><li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li></ul>
-      <label class="soft" for="memoT">자유 메모</label>
-      <textarea id="memoT" rows="4" placeholder="기억해 둘 이름, 단서, 약속 등을 적어 두세요. 자동 저장됩니다."></textarea>
-      <p class="soft" id="memoS"></p>
-    </details>
+    <section class="panel memo" id="memoBox">
+      <div class="mtabs" role="tablist" aria-label="내 메모·아이템·효과">
+        <button type="button" role="tab" data-mt="memo" aria-selected="false">📝 내 메모</button>
+        <button type="button" role="tab" data-mt="item" aria-selected="false">🎒 내 아이템 <span id="itemN" class="cnt"></span></button>
+        <button type="button" role="tab" data-mt="fx" aria-selected="false">✨ 내 효과 <span id="fxN" class="cnt"></span></button>
+      </div>
+      <div class="mpane" id="mpMemo" hidden>
+        <textarea id="memoT" rows="5" aria-label="자유 메모" placeholder="기억해 둘 이름, 단서, 약속 등을 적어 두세요. 자동 저장됩니다."></textarea>
+        <p class="soft" id="memoS"></p>
+      </div>
+      <div class="mpane" id="mpList" hidden>
+        <label class="soft" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showUsed"> 다 쓴 것도 보기 <span id="usedN"></span></label><ul class="boons" id="boons"></ul>
+      </div>
+    </section>
     <details class="panel memo" id="askBox" open>
       <summary>GM 자유소통 <span id="askN" class="cnt"></span></summary>
       <p class="soft">규칙이나 캐릭터, 지금 상황에 대해 궁금한 것을 GM에게 물어보세요. GM이 지켜보는 중이면 곧 답이 달립니다. 게임 진행과는 따로이며, 모든 플레이어가 함께 봅니다.</p>
@@ -677,22 +689,29 @@ function renderCards(list){party=list;renderPick();
 
 /* ===== 메모·아이템·효과: boons/{uid}/{id} {name,text,kind,uses,left,t}, memos/{uid} {text,t} ===== */
 let boons={},memoTimer=null;
+/* 내 메모·아이템·효과 버튼: 누르면 그 칸만 열리고, 열린 버튼을 다시 누르면 닫힘. 마지막 선택은 이 기기에 저장 */
+let mTab="";try{mTab=localStorage.getItem("gm13-mtab")||""}catch(_){}
+function setMTab(t){mTab=t;try{localStorage.setItem("gm13-mtab",t)}catch(_){}
+ document.querySelectorAll("#memoBox [data-mt]").forEach(b=>b.setAttribute("aria-selected",b.dataset.mt===t?"true":"false"));
+ $("mpMemo").hidden=t!=="memo";$("mpList").hidden=!(t==="item"||t==="fx");if(t==="item"||t==="fx")renderBoons()}
+document.querySelector("#memoBox .mtabs").addEventListener("click",e=>{const b=e.target.closest("[data-mt]");if(b)setMTab(mTab===b.dataset.mt?"":b.dataset.mt)});
 /* kind: "item"(물건) | "effect"(효과·인연·상태). 없으면 물건으로 봅니다. uses>0 이고 left>0 인 물건은 '사용 아이템' 칸에 따로 모읍니다. */
 function renderBoons(){
  const list=Object.entries(boons||{}).map(([k,v])=>({...v,_k:k})).sort((a,b)=>num(a.t)-num(b.t));
  const perm=b=>b.uses==null||num(b.uses)===0;const isFx=b=>b.kind==="effect";
  const live=list.filter(b=>num(b.left)>0||perm(b));
- $("boonN").textContent=live.length?live.length:"";
- const usedL=list.filter(b=>!perm(b)&&num(b.left)===0);$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
+ $("itemN").textContent=live.filter(b=>!isFx(b)).length||"";$("fxN").textContent=live.filter(isFx).length||"";
+ const usedL=list.filter(b=>!perm(b)&&num(b.left)===0&&(mTab==="fx")===isFx(b));$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
  const shown=$("showUsed").checked?list:live;
  const card=b=>{const left=perm(b)?null:num(b.left);const used=left===0;
   const foot=left==null?`<span class="soft">${isFx(b)?"적용 중":"소지 중"}</span>`:used?'<span class="soft">다 썼음</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 · 남은 ${left}회</button>`;
   return `<li class="b ${isFx(b)?"fx":"it"}${left>0?" usable":""}${used?" used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${foot}</li>`};
  const G=[["🎒 사용 아이템","쓰면 횟수가 줄어드는 물건",x=>!isFx(x)&&!perm(x)],["📦 소지품","가지고 다니는 물건",x=>!isFx(x)&&perm(x)],["✨ 효과·인연","몸에 걸린 효과, 맺은 약속과 신뢰",isFx]];
- const h=G.map(([t,sub,f])=>{const L=shown.filter(f);if(!L.length)return"";return `<li class="bg"><span class="bgt">${t} <span class="cnt">${L.filter(x=>num(x.left)>0||perm(x)).length}</span></span><span class="soft">${sub}</span></li>`+L.map(card).join("")}).join("");
- $("boons").innerHTML=h||'<li class="soft">'+(list.length?"지금 가진 것이 없습니다.":"GM이 준 아이템이나 효과가 여기에 쌓입니다.")+'</li>';
+ const h=G.filter((_,i)=>mTab==="fx"?i===2:i<2).map(([t,sub,f])=>{const L=shown.filter(f);if(!L.length)return"";return `<li class="bg"><span class="bgt">${t} <span class="cnt">${L.filter(x=>num(x.left)>0||perm(x)).length}</span></span><span class="soft">${sub}</span></li>`+L.map(card).join("")}).join("");
+ $("boons").innerHTML=h||'<li class="soft">'+(mTab==="fx"?"지금 걸린 효과가 없습니다. GM이 준 효과·인연이 여기에 쌓입니다.":"지금 가진 아이템이 없습니다. GM이 준 물건이 여기에 쌓입니다.")+'</li>';
 }
 try{$("showUsed").checked=localStorage.getItem("gm13-showused")==="1"}catch(_){}
+setMTab(mTab);
 $("showUsed").onchange=()=>{try{localStorage.setItem("gm13-showused",$("showUsed").checked?"1":"0")}catch(_){}renderBoons()};
 $("boons").addEventListener("click",async e=>{const b=e.target.closest(".use");if(!b||!db||!me)return;const k=b.dataset.k;const it=boons[k];if(!it)return;
  b.disabled=true;try{await db.doc("boons/"+me+"/"+k).set({...it,left:Math.max(0,num(it.left)-1)});await post({kind:"act",text:`✦ [${it.name}] 사용! ${$("actT").value.trim()?"":"(원하는 효과는 행동 칸에 적어 주세요)"}`})}catch(_){b.disabled=false}});
