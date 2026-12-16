@@ -209,6 +209,11 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
 .memo .cnt:empty{display:none}
 .boons{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
 .boons li.b{border:1px solid var(--gold);background:light-dark(#fff8e6,#2f2614);border-radius:10px;padding:10px 12px}
+.boons li.bg{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.boons li.bg:first-child{margin-top:0}
+.boons .bgt{font:700 16px "Maplestory",sans-serif}
+.boons li.b.usable{border-width:2px;border-color:var(--felt)}
+.boons li.b.fx{border-color:#8a6fc4;background:light-dark(#f5f0ff,#221c30)}
 .boons li.b.used{opacity:.55;border-color:var(--line)}
 .boons b{font:700 16px "Maplestory",sans-serif;display:block}
 .boons p{margin:4px 0 8px;font-size:14px;white-space:pre-wrap}
@@ -273,7 +278,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
       </form>
     </section>
     <details class="panel memo" id="memoBox" open>
-      <summary>내 메모·보유 효과 <span id="boonN" class="cnt"></span></summary>
+      <summary>내 메모·아이템·효과 <span id="boonN" class="cnt"></span></summary>
       <label class="soft" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showUsed"> 사용한 효과 보기 <span id="usedN"></span></label><ul class="boons" id="boons"><li class="soft">GM이 준 아이템이나 효과가 여기에 쌓입니다.</li></ul>
       <label class="soft" for="memoT">자유 메모</label>
       <textarea id="memoT" rows="4" placeholder="기억해 둘 이름, 단서, 약속 등을 적어 두세요. 자동 저장됩니다."></textarea>
@@ -670,16 +675,22 @@ function renderCards(list){party=list;renderPick();
 
 
 
-/* ===== 메모·보유 효과: boons/{uid}/{id} {name,text,uses,left,t}, memos/{uid} {text,t} ===== */
+/* ===== 메모·아이템·효과: boons/{uid}/{id} {name,text,kind,uses,left,t}, memos/{uid} {text,t} ===== */
 let boons={},memoTimer=null;
+/* kind: "item"(물건) | "effect"(효과·인연·상태). 없으면 물건으로 봅니다. uses>0 이고 left>0 인 물건은 '사용 아이템' 칸에 따로 모읍니다. */
 function renderBoons(){
  const list=Object.entries(boons||{}).map(([k,v])=>({...v,_k:k})).sort((a,b)=>num(a.t)-num(b.t));
- const perm=b=>b.uses==null||num(b.uses)===0;const live=list.filter(b=>num(b.left)>0||perm(b));
+ const perm=b=>b.uses==null||num(b.uses)===0;const isFx=b=>b.kind==="effect";
+ const live=list.filter(b=>num(b.left)>0||perm(b));
  $("boonN").textContent=live.length?live.length:"";
  const usedL=list.filter(b=>!perm(b)&&num(b.left)===0);$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
  const shown=$("showUsed").checked?list:live;
- $("boons").innerHTML=shown.length?shown.map(b=>{const left=perm(b)?null:num(b.left);const used=left===0;
-  return `<li class="b ${used?"used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${left==null?'<span class="soft">보유 중</span>':used?'<span class="soft">사용함</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 (남은 횟수 ${left})</button>`}</li>`}).join(""):'<li class="soft">'+(list.length?"지금 가진 효과가 없습니다.":"GM이 준 아이템이나 효과가 여기에 쌓입니다.")+'</li>';
+ const card=b=>{const left=perm(b)?null:num(b.left);const used=left===0;
+  const foot=left==null?`<span class="soft">${isFx(b)?"적용 중":"소지 중"}</span>`:used?'<span class="soft">다 썼음</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 · 남은 ${left}회</button>`;
+  return `<li class="b ${isFx(b)?"fx":"it"}${left>0?" usable":""}${used?" used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${foot}</li>`};
+ const G=[["🎒 사용 아이템","쓰면 횟수가 줄어드는 물건",x=>!isFx(x)&&!perm(x)],["📦 소지품","가지고 다니는 물건",x=>!isFx(x)&&perm(x)],["✨ 효과·인연","몸에 걸린 효과, 맺은 약속과 신뢰",isFx]];
+ const h=G.map(([t,sub,f])=>{const L=shown.filter(f);if(!L.length)return"";return `<li class="bg"><span class="bgt">${t} <span class="cnt">${L.filter(x=>num(x.left)>0||perm(x)).length}</span></span><span class="soft">${sub}</span></li>`+L.map(card).join("")}).join("");
+ $("boons").innerHTML=h||'<li class="soft">'+(list.length?"지금 가진 것이 없습니다.":"GM이 준 아이템이나 효과가 여기에 쌓입니다.")+'</li>';
 }
 try{$("showUsed").checked=localStorage.getItem("gm13-showused")==="1"}catch(_){}
 $("showUsed").onchange=()=>{try{localStorage.setItem("gm13-showused",$("showUsed").checked?"1":"0")}catch(_){}renderBoons()};
