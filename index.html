@@ -387,6 +387,8 @@ function cropSvg(s){
  h+=`<rect width="800" height="480" fill="url(#vg2)" pointer-events="none"/>`+frame(s.title);
  return h}
 /* 장면 스케치: GM이 서술에 맞춰 그리는 그림판풍 약도. state/scene.sketch = [{t:종류,...}] */
+/* 스케치 첫 칸이 화면 전체를 덮는 사각형이면 그 색을 바탕으로 깔아, 손그림 필터로 흔들린 가장자리 틈에 양피지 색이 비치지 않게 합니다 */
+const skBg=a=>{const o=Array.isArray(a)&&a[0];return o&&o.t==="rect"&&num(o.x)<=0&&num(o.y)<=0&&num(o.w)>=800&&num(o.h)>=480?skC(o.fill):null};
 const skC=v=>/^#[0-9a-f]{3,8}$/i.test(String(v||""))?v:null;
 function sketchItem(o){const t=String(o.t||""),x=num(o.x),y=num(o.y),w=num(o.w)||40,h=num(o.h)||40,r=num(o.r)||20,rot=num(o.rot),f=skC(o.fill),st=skC(o.stroke)||"#3a2a1a",sw=num(o.sw)||3,lab=o.label?`<text x="${x+(t==="rect"||t==="room"?w/2:0)}" y="${y+(t==="rect"||t==="room"?h/2+6:(num(o.ly)||r+22))}" text-anchor="middle" font-family="Maplestory" font-size="${num(o.fs)||16}" fill="#3a2a1a" stroke="#f6ecd4" stroke-width="4" style="paint-order:stroke">${esc(o.label)}</text>`:"";
  const g=(inner,cx,cy)=>`<g transform="translate(${cx} ${cy}) rotate(${rot})">${inner}</g>`;
@@ -420,7 +422,7 @@ function sketchItem(o){const t=String(o.t||""),x=num(o.x),y=num(o.y),w=num(o.w)|
  }
  return [s,lab]}
 function sketchSvg(s){
- return `<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${num(s.seed)||3}"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter><pattern id="pp2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#a08a60" opacity=".3"/></pattern><radialGradient id="vg3" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".4"/></radialGradient></defs><rect width="800" height="480" fill="${skC(s.bg)||"#f3e9d2"}"/><rect width="800" height="480" fill="url(#pp2)"/>${(()=>{const L=(Array.isArray(s.sketch)?s.sketch:[]).slice(0,300).map(sketchItem);return `<g filter="url(#rough)">${L.map(a=>a[0]).join("")}</g>`+L.map(a=>a[1]).join("")})()}<rect width="800" height="480" fill="url(#vg3)" pointer-events="none"/>`}
+ return `<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${num(s.seed)||3}"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter><pattern id="pp2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#a08a60" opacity=".3"/></pattern><radialGradient id="vg3" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".4"/></radialGradient></defs><rect width="800" height="480" fill="${skC(s.bg)||skBg(s.sketch)||"#f3e9d2"}"/><rect width="800" height="480" fill="url(#pp2)"/>${(()=>{const L=(Array.isArray(s.sketch)?s.sketch:[]).slice(0,300).map(sketchItem);return `<g filter="url(#rough)">${L.map(a=>a[0]).join("")}</g>`+L.map(a=>a[1]).join("")})()}<rect width="800" height="480" fill="url(#vg3)" pointer-events="none"/>`}
 function sceneSvg(s){
  if(s.sketch)return sketchSvg(s);
  if(s.crop)return cropSvg(s);
