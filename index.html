@@ -67,6 +67,7 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feedgrip{height:16px;margin-top:4px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;border-radius:6px;user-select:none}
 .feedgrip span{width:56px;height:5px;border-radius:3px;background:var(--soft);opacity:.5}
 .feedgrip:hover span,.feedgrip:focus-visible span,.feedgrip.on span{opacity:1;background:var(--red)}
+.feed li.more{padding:4px;border:0;text-align:center;font-size:13px;color:var(--soft,#888);background:none}
 .feed li{padding:10px 12px;border-radius:8px;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 .feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Maplestory",sans-serif;font-weight:400;font-size:17px}
 .feed .gimg{display:block;margin-top:10px;max-width:360px}
@@ -496,6 +497,8 @@ svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;con
 
 /* ===== 기록 ===== */
 let logs=[],gms=[];
+/* 진행 기록 불러오는 양: 위로 끝까지 올리면 더 불러옴 */
+const LIM={log:120,gm:80},LIM_STEP={log:120,gm:80};let moreBusy=false,moreDone=false,feedSub=null;
 const fmtT=t=>{const d=new Date(num(t));return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 /* 새 GM 서술은 한 글자씩 나타나고, 그 서술의 처음으로 스크롤합니다. 서술을 누르면 바로 다 보입니다. */
 const JD=/^\s*(🎲|\[GM ?(판정|굴림)\]|d\d+\s*[=(]|→)|굴림 요청|\bd\d+\s*\(\s*\d+|\bd\d+\s*=\s*\d+/;
@@ -538,20 +541,24 @@ const pcCol=x=>{const k=String(x.uid||x.who||"");let h=0;for(const ch of k)h=(h*
 /* GM 서술에 붙는 장면 그림: gm/{id}.img = "art/scenes/파일.jpg" (저장소 안 경로만 허용) */
 const IMGOK=/^art\/[A-Za-z0-9_\/.-]+\.(jpe?g|png|webp)$/;
 function renderFeed(){
- const all=[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t)).slice(-150);
+ const all=[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t));
  if(!all.length)return;
+ moreDone=logs.length<LIM.log&&gms.length<LIM.gm;
+ const f0=$("feed"),atBot=f0.scrollHeight-f0.scrollTop-f0.clientHeight<40,fromBot=f0.scrollHeight-f0.scrollTop;
  const gts=gms.map(x=>num(x.t));let fresh=null;
  if(gmSeen===null)gmSeen=new Set(gts);
- else for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);fresh=x}}
+ else{const top=Math.max(0,...gmSeen);for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);if(k>top)fresh=x}}}
  if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
- $("feed").innerHTML=all.map(x=>{
+ $("feed").innerHTML=`<li class="more">${moreDone?"여기가 처음 기록입니다.":moreBusy?"이전 기록을 불러오는 중…":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."}</li>`+all.map(x=>{
   if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span>${!on&&IMGOK.test(x.img||"")?`<a class="gimg" href="${esc(x.img)}" target="_blank" rel="noopener"><img src="${esc(x.img)}" alt="${esc(x.cap||"장면 그림")}" loading="lazy"></a>`:""}</li>`}
   if(x.kind==="roll")return `<li class="roll pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
   return `<li class="pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
  const f=$("feed");
  if(fresh){const li=f.querySelector(`li[data-gt="${newT}"]`);if(li)f.scrollTop=li.offsetTop-4;if(typ)typ.h=setTimeout(typeStep,TYPE_MS)}
+ else if(moreBusy||!atBot)f.scrollTop=f.scrollHeight-fromBot;
  else if(!typ)f.scrollTop=f.scrollHeight;
 }
+$("feed").addEventListener("scroll",()=>{const f=$("feed");if(f.scrollTop>30||moreBusy||moreDone||!feedSub)return;moreBusy=true;const li=f.querySelector("li.more");if(li)li.textContent="이전 기록을 불러오는 중…";LIM.log+=LIM_STEP.log;LIM.gm+=LIM_STEP.gm;feedSub();setTimeout(()=>{moreBusy=false;const m=$("feed").querySelector("li.more");if(m)m.textContent=moreDone?"여기가 처음 기록입니다.":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."},1500)},{passive:true});
 /* 진행 기록 높이 조절: 아래 손잡이를 끌거나 위/아래 화살표. 높이는 이 기기에 저장, 두 번 누르면 원래대로 */
 (()=>{const f=$("feed"),g=$("feedGrip"),K="gm13-feedh",MIN=180,max=()=>Math.max(MIN,innerHeight*0.9);
  const set=h=>{if(h==null){f.style.maxHeight="";f.style.height="";try{localStorage.removeItem(K)}catch(_){}return}h=Math.round(Math.min(max(),Math.max(MIN,h)));f.style.maxHeight="none";f.style.height=h+"px";try{localStorage.setItem(K,h)}catch(_){}};
@@ -823,8 +830,9 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){view=v.view==="scene"?"scene":"empire";draw()}});
   D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay===true;draw()});
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
-  D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(120)),s=>{logs=Object.values(s.val()||{});renderFeed()});
-  D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(80)),s=>{gms=Object.values(s.val()||{});renderFeed()});
+  {let uL=null,uG=null;feedSub=()=>{if(uL)uL();if(uG)uG();
+   uL=D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(LIM.log)),s=>{logs=Object.values(s.val()||{});renderFeed()});
+   uG=D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(LIM.gm)),s=>{gms=Object.values(s.val()||{});renderFeed()})};feedSub()}
   D.onValue(R("state/turn"),s=>{turn=s.val();if(turn&&turn.mode!=="gm")lastTurn=turn;renderTurn()});
   D.onValue(D.query(R("ask"),D.orderByChild("t"),D.limitToLast(40)),s=>{asks=Object.values(s.val()||{}).sort((a,b)=>num(a.t)-num(b.t));renderAsks()});
   D.onValue(R("state/bgm"),s=>bgmApply(s.val()));
