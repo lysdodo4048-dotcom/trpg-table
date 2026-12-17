@@ -443,7 +443,7 @@ function sketchItem(o){const t=String(o.t||""),x=num(o.x),y=num(o.y),w=num(o.w)|
  }
  return [s,lab]}
 function sketchSvg(s){
- return `<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${num(s.seed)||3}"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter><pattern id="pp2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#a08a60" opacity=".3"/></pattern><radialGradient id="vg3" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".4"/></radialGradient></defs><rect width="800" height="480" fill="${skC(s.bg)||skBg(s.sketch)||"#f3e9d2"}"/><rect width="800" height="480" fill="url(#pp2)"/>${(()=>{const L=(Array.isArray(s.sketch)?s.sketch:[]).slice(0,300).map(sketchItem);return `<g filter="url(#rough)">${L.map(a=>a[0]).join("")}</g>`+L.map(a=>a[1]).join("")})()}<rect width="800" height="480" fill="url(#vg3)" pointer-events="none"/>`}
+ return `<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${num(s.seed)||3}"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter><pattern id="pp2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#a08a60" opacity=".3"/></pattern><radialGradient id="vg3" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#5a3b22" stop-opacity=".4"/></radialGradient></defs><rect x="-800" y="-480" width="2400" height="1440" fill="${skC(s.bg)||skBg(s.sketch)||"#f3e9d2"}"/><rect width="800" height="480" fill="url(#pp2)"/>${(()=>{const L=(Array.isArray(s.sketch)?s.sketch:[]).slice(0,300).map(sketchItem);return `<g filter="url(#rough)">${L.map(a=>a[0]).join("")}</g>`+L.map(a=>a[1]).join("")})()}<rect width="800" height="480" fill="url(#vg3)" pointer-events="none"/>`}
 function sceneSvg(s){
  if(s.sketch)return sketchSvg(s);
  if(s.crop)return cropSvg(s);
@@ -471,6 +471,7 @@ function draw(){
  const isE=view==="empire";const s=isE?emp:scene;
  $("fig").classList.toggle("scene",!isE);const base=isE?[0,0,800,518]:[0,0,800,480];if(vbView!==view){vb=[...base];vbView=view}svg.setAttribute("viewBox",vb.join(" "));
  svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(token).join("");
+ $("fig").style.background=!isE&&scene.sketch?(skC(scene.bg)||skBg(scene.sketch)||""):"";
  $("st").textContent=s.title||"";$("sd").textContent=s.desc||"";$("enW").style.display=isE&&mapOverlay?"":"none";
  $("tE").setAttribute("aria-pressed",isE);$("tS").setAttribute("aria-pressed",!isE);
 }
