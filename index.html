@@ -230,6 +230,18 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
 .asks .qa{display:block;margin-top:6px;padding:6px 8px;border-left:4px solid var(--red);background:light-dark(#fffaf0,#211a12);font-family:"Maplestory",sans-serif}
 .asks .qa.wait{border-left-color:var(--line);font-family:inherit;color:var(--soft)}
 .memo textarea{width:100%;margin-top:4px;font:15px "NEXON Lv1 Gothic",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#1d1710);color:var(--ink)}
+/* 배치 바꾸기: 상자를 끌어 옮김, 칸 너비 선택 */
+main.lay2{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+main.lay3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.laying .col{min-height:160px;outline:2px dashed var(--gold);outline-offset:6px;border-radius:10px;align-content:start}
+.laygrip{display:none}
+body.laying [data-box]>.laygrip{display:flex;align-items:center;gap:8px;margin:-6px -6px 10px;padding:6px 10px;border-radius:8px;background:var(--gold);color:#2a1d12;font:700 14px "NEXON Lv1 Gothic",sans-serif;cursor:grab;touch-action:none;user-select:none}
+.laybar{display:none;position:sticky;top:0;z-index:20;margin:0 max(3vw,16px) 8px;padding:8px 12px;border-radius:10px;background:var(--gold);color:#2a1d12;gap:8px;flex-wrap:wrap;align-items:center;font:600 14px "NEXON Lv1 Gothic",sans-serif}
+body.laying .laybar{display:flex}
+.laybar button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #2a1d12;background:#fff8e6;color:#2a1d12;font:600 13px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.laybar button[aria-pressed="true"]{background:#2a1d12;color:#fff8e6}
+.layghost{position:fixed;z-index:50;pointer-events:none;opacity:.85;box-shadow:0 10px 30px #0006}
+.layph{border:3px dashed var(--gold);border-radius:10px;background:light-dark(#fff6,#0003)}
 </style>
 </head>
 <body>
@@ -237,13 +249,15 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
   <h1>13시대 GM 테이블</h1>
   <span id="conn">연결 중…</span>
   <span class="bgm"><button class="tbtn" id="bgmB" aria-pressed="false" title="배경 음악 켜기/끄기">♪ BGM 꺼짐</button><input id="bgmV" type="range" min="0" max="100" value="50" aria-label="BGM 음량"><span class="soft" id="bgmM"></span><button class="tbtn" id="myB" title="내 기기에 있는 음악 파일(mp3 여러 개 또는 zip)을 BGM으로 씁니다. 파일은 이 기기 브라우저에만 저장됩니다.">🎵 음악 파일</button><button class="tbtn" id="myX" hidden title="음악 파일을 지우고 기본 합성 BGM으로 돌아갑니다">합성음으로</button><input type="file" id="myF" accept="audio/*,.mp3,.ogg,.m4a,.zip" multiple hidden></span>
+  <button class="tbtn" id="layB" aria-pressed="false" title="화면의 상자들을 끌어서 원하는 칸, 원하는 순서로 옮깁니다. 이 기기에만 저장됩니다.">✥ 배치 바꾸기</button>
   <button class="tbtn" id="showOpts" aria-pressed="false" title="GM 서술 끝의 선택지 예시를 보이거나 숨깁니다">선택지 예시 숨김</button>
   <div class="turnbox"><p id="turn" aria-live="polite"><span class="dot"></span><span id="turnT">차례 정보를 기다리는 중입니다</span></p><button class="tbtn" id="turnEdit" aria-expanded="false">차례 바꾸기</button></div>
   <div class="turnpick" id="turnPick" hidden></div>
 </header>
+<div class="laybar" id="layBar">상자 위 노란 띠를 끌어서 옮기세요. 칸 너비: <button type="button" data-lw="0">왼쪽 넓게</button><button type="button" data-lw="2">오른쪽 넓게</button><button type="button" data-lw="3">반반</button> <button type="button" id="layReset">원래대로</button> <button type="button" id="layDone">다 했어요</button></div>
 <main>
-  <div class="col">
-    <section class="panel" aria-label="지도">
+  <div class="col" data-col="0">
+    <section class="panel" data-box="map" aria-label="지도">
       <div class="tabs" role="group" aria-label="지도 선택">
         <button id="tE" aria-pressed="true">용 제국 전도</button>
         <button id="tS" aria-pressed="false">현재 장면</button>
@@ -254,14 +268,14 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
       <p class="soft" id="sd"></p>
       <label class="chk" id="enW"><input type="checkbox" id="showEn"> 영문 원본 보기</label>
     </section>
-    <section class="panel" aria-label="진행 기록">
+    <section class="panel" data-box="feed" aria-label="진행 기록">
       <h2>진행 기록</h2>
       <ul class="feed" id="feed"><li>아직 기록이 없습니다. GM의 첫 서술을 기다리는 중입니다.</li></ul>
       <div class="feedgrip" id="feedGrip" role="separator" aria-orientation="horizontal" aria-label="진행 기록 높이 조절" tabindex="0" title="끌어서 높이 조절 · 두 번 누르면 원래 크기"><span></span></div>
     </section>
   </div>
-  <div class="col">
-    <section class="tray" aria-label="주사위 판">
+  <div class="col" data-col="1">
+    <section class="tray" data-box="dice" aria-label="주사위 판">
       <h2>주사위 판</h2>
       <div class="dice" id="dice"></div>
       <div class="ctl">
@@ -275,7 +289,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
       <div class="total" id="tot">—</div>
       <div class="calc" id="calc">위에서 주사위를 고른 뒤, 판 위의 주사위를 누르면 굴립니다</div>
     </section>
-    <section class="panel">
+    <section class="panel" data-box="act">
       <div class="acth"><h2>내 행동</h2><span class="gmdot off" id="gmDot">GM 자리 비움</span><button class="btn gmgo" type="button" id="gmGo" title="GM을 불러 다음 장면을 서술하게 합니다">진행 ▶</button></div>
       <form id="act">
         <textarea id="actT" placeholder="캐릭터가 무엇을 하는지, 무슨 말을 하는지 적어 주세요." aria-label="행동"></textarea>
@@ -283,7 +297,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
         <p class="soft" id="actS"></p>
       </form>
     </section>
-    <section class="panel memo" id="memoBox">
+    <section class="panel memo" data-box="memo" id="memoBox">
       <div class="mtabs" role="tablist" aria-label="내 메모·아이템·효과">
         <button type="button" role="tab" data-mt="memo" aria-selected="false">📝 내 메모</button>
         <button type="button" role="tab" data-mt="item" aria-selected="false">🎒 내 아이템 <span id="itemN" class="cnt"></span></button>
@@ -297,7 +311,7 @@ body.opts .feed .opt{display:block;color:var(--soft);font-size:15px}
         <label class="soft" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showUsed"> 다 쓴 것도 보기 <span id="usedN"></span></label><ul class="boons" id="boons"></ul>
       </div>
     </section>
-    <details class="panel memo" id="askBox" open>
+    <details class="panel memo" data-box="ask" id="askBox" open>
       <summary>GM 자유소통 <span id="askN" class="cnt"></span></summary>
       <p class="soft">규칙이나 캐릭터, 지금 상황에 대해 궁금한 것을 GM에게 물어보세요. GM이 지켜보는 중이면 곧 답이 달립니다. 게임 진행과는 따로이며, 모든 플레이어가 함께 봅니다.</p>
       <ul class="asks" id="askL"><li class="soft">아직 질문이 없습니다.</li></ul>
@@ -559,6 +573,36 @@ function renderFeed(){
  else if(!typ)f.scrollTop=f.scrollHeight;
 }
 $("feed").addEventListener("scroll",()=>{const f=$("feed");if(f.scrollTop>30||moreBusy||moreDone||!feedSub)return;moreBusy=true;const li=f.querySelector("li.more");if(li)li.textContent="이전 기록을 불러오는 중…";LIM.log+=LIM_STEP.log;LIM.gm+=LIM_STEP.gm;feedSub();setTimeout(()=>{moreBusy=false;const m=$("feed").querySelector("li.more");if(m)m.textContent=moreDone?"여기가 처음 기록입니다.":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."},1500)},{passive:true});
+/* ===== 배치 바꾸기: 상자를 두 칸 사이에서 끌어 옮김. 이 기기 localStorage에만 저장 ===== */
+(()=>{const K="gm13-layout",main=document.querySelector("main"),cols=[...main.querySelectorAll(".col")],B=[...document.querySelectorAll("[data-box]")];
+ const NAMES={map:"지도",feed:"진행 기록",dice:"주사위 판",act:"내 행동",memo:"메모·아이템·효과",ask:"GM 자유소통"};
+ const DEF={cols:[["map","feed"],["dice","act","memo","ask"]],w:0};
+ for(const b of B){const g=document.createElement("div");g.className="laygrip";g.innerHTML=`<span aria-hidden="true">✥</span>${NAMES[b.dataset.box]||""} · 끌어서 옮기기`;b.prepend(g);
+  if(b.tagName==="DETAILS"){g.addEventListener("click",e=>e.preventDefault())}}
+ const byId=id=>B.find(b=>b.dataset.box===id);
+ const setW=w=>{main.classList.toggle("lay2",w===2);main.classList.toggle("lay3",w===3);for(const x of document.querySelectorAll("[data-lw]"))x.setAttribute("aria-pressed",String(+x.dataset.lw===w))};
+ const apply=L=>{const seen=new Set();L.cols.forEach((ids,i)=>{for(const id of ids){const b=byId(id);if(b&&!seen.has(id)){cols[i].appendChild(b);seen.add(id)}}});
+  for(const b of B)if(!seen.has(b.dataset.box))cols[DEF.cols[0].includes(b.dataset.box)?0:1].appendChild(b);setW(L.w||0);dispatchEvent(new Event("resize"))};
+ const read=()=>({cols:cols.map(c=>[...c.children].filter(x=>x.dataset&&x.dataset.box).map(x=>x.dataset.box)),w:main.classList.contains("lay2")?2:main.classList.contains("lay3")?3:0});
+ const save=()=>{try{localStorage.setItem(K,JSON.stringify(read()))}catch(_){}};
+ try{const v=JSON.parse(localStorage.getItem(K)||"null");if(v&&Array.isArray(v.cols))apply(v)}catch(_){}
+ const btn=$("layB");const mode=on=>{document.body.classList.toggle("laying",on);btn.setAttribute("aria-pressed",String(on));btn.textContent=on?"✥ 배치 바꾸는 중":"✥ 배치 바꾸기"};
+ btn.addEventListener("click",()=>mode(!document.body.classList.contains("laying")));
+ $("layDone").addEventListener("click",()=>mode(false));
+ $("layReset").addEventListener("click",()=>{apply(DEF);try{localStorage.removeItem(K)}catch(_){}});
+ for(const x of document.querySelectorAll("[data-lw]"))x.addEventListener("click",()=>{setW(+x.dataset.lw);save();dispatchEvent(new Event("resize"))});
+ let drag=null;
+ const spot=(x,y)=>{let col=null,best=1e9;for(const c of cols){const r=c.getBoundingClientRect();const d=x<r.left?r.left-x:x>r.right?x-r.right:0;if(d<best){best=d;col=c}}
+  const kids=[...col.children].filter(k=>k!==drag.el&&k!==drag.ph&&k.dataset&&k.dataset.box);let before=null;for(const k of kids){const r=k.getBoundingClientRect();if(y<r.top+r.height/2){before=k;break}}return{col,before}};
+ document.addEventListener("pointerdown",e=>{const g=e.target.closest(".laygrip");if(!g||!document.body.classList.contains("laying"))return;e.preventDefault();
+  const el=g.parentElement,r=el.getBoundingClientRect(),ph=document.createElement("div");ph.className="layph";ph.style.height=r.height+"px";el.after(ph);
+  el.classList.add("layghost");el.style.width=r.width+"px";el.style.left=r.left+"px";el.style.top=r.top+"px";drag={el,ph,dx:e.clientX-r.left,dy:e.clientY-r.top};g.setPointerCapture(e.pointerId)});
+ document.addEventListener("pointermove",e=>{if(!drag)return;drag.el.style.left=(e.clientX-drag.dx)+"px";drag.el.style.top=(e.clientY-drag.dy)+"px";
+  const{col,before}=spot(e.clientX,e.clientY);if(before)col.insertBefore(drag.ph,before);else col.appendChild(drag.ph);
+  if(e.clientY<60)scrollBy(0,-14);else if(e.clientY>innerHeight-60)scrollBy(0,14)});
+ const end=()=>{if(!drag)return;const{el,ph}=drag;ph.replaceWith(el);el.classList.remove("layghost");el.style.width=el.style.left=el.style.top="";drag=null;save();dispatchEvent(new Event("resize"))};
+ document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
+})();
 /* 진행 기록 높이 조절: 아래 손잡이를 끌거나 위/아래 화살표. 높이는 이 기기에 저장, 두 번 누르면 원래대로 */
 (()=>{const f=$("feed"),g=$("feedGrip"),K="gm13-feedh",MIN=180,max=()=>Math.max(MIN,innerHeight*0.9);
  const set=h=>{if(h==null){f.style.maxHeight="";f.style.height="";try{localStorage.removeItem(K)}catch(_){}return}h=Math.round(Math.min(max(),Math.max(MIN,h)));f.style.maxHeight="none";f.style.height=h+"px";try{localStorage.setItem(K,h)}catch(_){}};
