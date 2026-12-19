@@ -280,7 +280,7 @@ body.laying .laybar{display:flex}
       <div class="dice" id="dice"></div>
       <div class="ctl">
         <label>개수 <input id="cnt" type="number" min="1" max="10" value="1"></label>
-        <label>보정치 <input id="mod" type="number" value="0"></label>
+        <label>수정치 <input id="mod" type="number" value="0"></label>
         <label><input id="useEsc" type="checkbox"> 고조 주사위</label>
         <input id="why" type="text" placeholder="무엇을 굴리나요? 예: 근접 공격" aria-label="굴림 이유">
       </div>
@@ -315,7 +315,7 @@ body.laying .laybar{display:flex}
       <summary>GM 자유소통 <span id="askN" class="cnt"></span></summary>
       <p class="soft">규칙이나 캐릭터, 지금 상황에 대해 궁금한 것을 GM에게 물어보세요. GM이 지켜보는 중이면 곧 답이 달립니다. 게임 진행과는 따로이며, 모든 플레이어가 함께 봅니다.</p>
       <ul class="asks" id="askL"><li class="soft">아직 질문이 없습니다.</li></ul>
-      <form id="askF"><textarea id="askT" rows="2" placeholder="예: 우선권은 언제 굴리나요? / 원기는 어떻게 써요?" aria-label="GM에게 질문"></textarea>
+      <form id="askF"><textarea id="askT" rows="2" placeholder="예: 행동 순서는 언제 굴리나요? / 원기는 어떻게 써요?" aria-label="GM에게 질문"></textarea>
       <div class="row"><button class="btn ghost" type="submit">GM에게 묻기</button><span class="soft" id="askS"></span></div></form>
     </details>
   </div>
@@ -329,18 +329,18 @@ body.laying .laybar{display:flex}
     <form class="sheet" id="sheet" style="margin-top:12px">
       <label class="w2">캐릭터 이름<input id="f_name" maxlength="40"></label>
       <label>종족<input id="f_race" maxlength="30"></label>
-      <label>분류<input id="f_cls" maxlength="30"></label>
+      <label>클래스<input id="f_cls" maxlength="30"></label>
       <label>레벨<input id="f_lv" type="number" min="1" max="10" value="1"></label>
       <label>체력(현재/최대)<input id="f_hp" maxlength="12" placeholder="24/24"></label>
       <label>원기<input id="f_rec" maxlength="12" placeholder="8/8"></label>
-      <label>우선권<input id="f_init" maxlength="6" placeholder="+3"></label>
-      <label>장갑 수준(AC)<input id="f_ac" maxlength="4"></label>
-      <label>신체 방어(PD)<input id="f_pd" maxlength="4"></label>
-      <label>정신 방어(MD)<input id="f_md" maxlength="4"></label>
-      <label>능력치<input id="f_abil" maxlength="60" placeholder="근16 건14 재12 지10 통13 매8"></label>
+      <label>행동 순서<input id="f_init" maxlength="6" placeholder="+3"></label>
+      <label>장갑(AC)<input id="f_ac" maxlength="4"></label>
+      <label>신체 방어(신방)<input id="f_pd" maxlength="4"></label>
+      <label>정신 방어(정방)<input id="f_md" maxlength="4"></label>
+      <label>특성치<input id="f_abil" maxlength="60" placeholder="근16 건14 민12 지10 통13 매8"></label>
       <label class="w4">한 가지 특별한 것<input id="f_uniq" maxlength="140"></label>
       <label class="w2">표상 관계<textarea id="f_icons" rows="2" maxlength="300"></textarea></label>
-      <label class="w2">배경<textarea id="f_bg" rows="2" maxlength="300"></textarea></label>
+      <label class="w2">출신<textarea id="f_bg" rows="2" maxlength="300"></textarea></label>
       <label class="w4">특기·주문·장비·메모<textarea id="f_note" rows="4" maxlength="2000"></textarea></label>
       <div class="row w4"><button class="btn" type="submit">시트 저장</button><span class="soft" id="sheetS"></span></div>
     </form>
@@ -373,7 +373,7 @@ const KO=[
  ["흉조 섬",371,294,34,14,"sea",0,10],["지복",455,269,30,8,"sea",0,7],["철야",428,334,22,9,"land",0,7],["신항",497,336,24,18,"land",0,8],["천둥곶",595,281,36,18,"land",0,7],
  ["자긍 요새",590,333,42,9,"land",0,7],["등불안 제도",656,309,40,26,"land",0,7],["산타 코라",428,391,24,18,"land",0,8],["야생의 숲",515,419,72,46,"wood",0,16],["피의 숲",647,411,42,26,"wood",0,11]
 ];
-const LEG=[["용 제국",757,20,80,36,15],["대마법사",770,60],["십자군",770,80],["악마술사",770,101],["드워프 왕",770,121],["엘프 여왕",770,141],["황제",770,162],["위대한 황금 비룡",770,184,58,22],["대드루이드",770,203],["리치 왕",770,225],["오크 군주",770,245],["여사제",770,266],["그림자 왕자",770,287,58,22],["셋",770,308],["정착지",770,325],["소읍",770,344],["도시",770,363],["수도",770,381],["요새",770,400],["폐허",770,418],["지옥구멍",770,437],["화산",770,456],["도로",770,475]];
+const LEG=[["용 제국",757,20,80,36,15],["대마도사",770,60],["투장",770,80],["악귀술사",770,101],["드워프 왕",770,121],["엘프 여왕",770,141],["황제",770,162],["황금거룡",770,184,58,22],["큰드루이드",770,203],["시체왕",770,225],["오크 두령",770,245],["대사제",770,266],["그림자 대공",770,287,58,22],["삼두회",770,308],["정착지",770,325],["소읍",770,344],["도시",770,363],["수도",770,381],["요새",770,400],["폐허",770,418],["지옥구멍",770,437],["화산",770,456],["도로",770,475]];
 const ST={land:["#e6d6ad","#2a1d12"],sea:["#24506a","#eef3f4"],wood:["#55602f","#f6eed8"],red:["#d9735f","#fff4ea"]};
 function empire(){
  let h=`${mapUrl?`<image href="${mapUrl}" x="0" y="0" width="800" height="518" preserveAspectRatio="none"/>`:`<rect width="800" height="518" fill="#e9d9b4"/><text x="400" y="259" text-anchor="middle" font-family="Maplestory" font-size="22" fill="#6b5640">전도를 불러오는 중입니다</text>`}`;
@@ -526,7 +526,7 @@ function jdLine(l){const t=l.trim();if(/굴림 요청/.test(t))return `<span cla
  else{const k=det.search(/[✔✘✖❌⭕]/);if(k>=0){res=det.slice(k).trim();det=det.slice(0,k).trim()}else{const e=det.lastIndexOf("=");if(e>=0){res=det.slice(e+1).trim().replace(/^\d+\s*/,"")}}}
  if(!label){label=res||t;if(res)res=""}
  const tot=(det.match(/=\s*(\d+)(?!.*=)/)||[])[1];
- const kdef=x=>x.replace(/\bAC\b/g,"장갑 수준").replace(/\bPD\b/g,"신체 방어").replace(/\bMD\b/g,"정신 방어");
+ const kdef=x=>x.replace(/\bAC\b/g,"장갑").replace(/\bPD\b/g,"신체 방어").replace(/\bMD\b/g,"정신 방어");
  const vs=(det.match(/\bvs\.?\s*([^·]+?)\s*(?:·|$)/i)||[])[1];
  const op=jdOpen.has(t);
  return `<span class="jd" data-jk="${esc(t)}">🎲 ${esc(label)}${tot?` → <b>${esc(tot)}</b>`:""}${vs?` <span class="jv">vs ${esc(kdef(vs))}</span>`:""}${res?` <b class="jr">${esc(res)}</b>`:""} <button type="button" class="jx" aria-expanded="${op}">${op?"계산 ▾":"계산 ▸"}</button>${op?`<span class="jf">${esc(kdef(det))}</span>`:""}</span>`}
@@ -715,7 +715,7 @@ function roll(n){
  function finish(ds){
   ds.forEach((d,i)=>{d.textContent=res[i];if(n===20&&res[i]===20)d.parentElement.classList.add("crit");if(n===20&&res[i]===1)d.parentElement.classList.add("fumble")});
   const tot=res.reduce((a,b)=>a+b,0)+mod+(ue?escV:0);const crit=n===20&&k===1&&res[0]===20,fumble=n===20&&k===1&&res[0]===1;
-  $("tot").innerHTML=esc(tot)+(crit?'<span class="tag c">순수 20 치명타</span>':"")+(fumble?'<span class="tag f">순수 1 대실패</span>':"");
+  $("tot").innerHTML=esc(tot)+(crit?'<span class="tag c">순수 20 대성공</span>':"")+(fumble?'<span class="tag f">순수 1 대실패</span>':"");
   const parts=[`${k}d${n} [${res.join(", ")}]`];if(mod)parts.push(`${mod>0?"+":"−"} ${Math.abs(mod)}`);if(ue)parts.push(`+ 고조 ${escV}`);
   const line=parts.join(" ");$("calc").textContent=line+` = ${tot}`;
   post({kind:"roll",die:n,count:k,rolls:res,mod,esc:ue?escV:0,total:tot,line,why:$("why").value.trim().slice(0,80),crit,fumble}).then(ok=>{if(!ok&&db)$("calc").textContent+=" (기록에 올리지 못함)"});
@@ -732,8 +732,8 @@ $("sheet").addEventListener("submit",async e=>{e.preventDefault();const d={};F.f
 function renderCards(list){party=list;renderPick();
  if(!list.length){$("cards").innerHTML='<p class="soft">아직 저장된 캐릭터가 없습니다.</p>';return}
  $("cards").innerHTML=list.map(c=>`<article class="card"><h3>${esc(c.name||"이름 없음")}</h3><p class="soft">${esc([c.race,c.cls,c.lv?c.lv+"레벨":""].filter(Boolean).join(" · "))}</p>
- <div class="stats">${[["체력",c.hp],["원기",c.rec],["장갑 수준(AC)",c.ac],["신체 방어(PD)",c.pd],["정신 방어(MD)",c.md],["우선권",c.init]].filter(x=>x[1]).map(x=>`<span>${x[0]} ${esc(x[1])}</span>`).join("")}</div>
- ${c.abil?`<p>${esc(c.abil)}</p>`:""}${c.uniq?`<p><b>특별한 것</b> ${esc(c.uniq)}</p>`:""}${c.icons?`<p><b>표상</b> ${esc(c.icons)}</p>`:""}${c.bg?`<p><b>배경</b> ${esc(c.bg)}</p>`:""}${c.note?`<details><summary>메모</summary><p>${esc(c.note)}</p></details>`:""}</article>`).join("");
+ <div class="stats">${[["체력",c.hp],["원기",c.rec],["장갑",c.ac],["신방",c.pd],["정방",c.md],["행동 순서",c.init]].filter(x=>x[1]).map(x=>`<span>${x[0]} ${esc(x[1])}</span>`).join("")}</div>
+ ${c.abil?`<p>${esc(c.abil)}</p>`:""}${c.uniq?`<p><b>특별한 것</b> ${esc(c.uniq)}</p>`:""}${c.icons?`<p><b>표상</b> ${esc(c.icons)}</p>`:""}${c.bg?`<p><b>출신</b> ${esc(c.bg)}</p>`:""}${c.note?`<details><summary>메모</summary><p>${esc(c.note)}</p></details>`:""}</article>`).join("");
 }
 
 
@@ -774,8 +774,8 @@ const openOv=id=>{const o=$(id);o.classList.add("open");document.body.style.over
 const closeOv=o=>{o.classList.remove("open");document.body.style.overflow=""};
 document.querySelectorAll(".ov").forEach(o=>o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-close]"))closeOv(o)}));
 addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".ov.open").forEach(closeOv)});
-$("bGuide").onclick=async()=>{openOv("ovGuide");try{const m=await import("./guide.js?v=2");m.openGuide($("ovGuide"))}catch(e){$("ovGuide").querySelector(".gbody").textContent="가이드를 불러오지 못했습니다."}};
-async function showRules(which){openOv("ovRules");try{const m=await import("./rules.js?v=2");const b=$("ovRules").querySelector(".rbody");b.innerHTML=which==="detail"?m.DETAIL:m.BASIC;$("ovRT").textContent=which==="detail"?"상세 규칙":"기본 규칙";b.scrollTop=0}catch(e){$("ovRules").querySelector(".rbody").textContent="규칙을 불러오지 못했습니다."}}
+$("bGuide").onclick=async()=>{openOv("ovGuide");try{const m=await import("./guide.js?v=3");m.openGuide($("ovGuide"))}catch(e){$("ovGuide").querySelector(".gbody").textContent="가이드를 불러오지 못했습니다."}};
+async function showRules(which){openOv("ovRules");try{const m=await import("./rules.js?v=3");const b=$("ovRules").querySelector(".rbody");b.innerHTML=which==="detail"?m.DETAIL:m.BASIC;$("ovRT").textContent=which==="detail"?"상세 규칙":"기본 규칙";b.scrollTop=0}catch(e){$("ovRules").querySelector(".rbody").textContent="규칙을 불러오지 못했습니다."}}
 $("bRules").onclick=()=>showRules("basic");
 $("ovRules").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showRules(b.dataset.open);const a=e.target.closest('.toc a');if(a){e.preventDefault();const t=$("ovRules").querySelector(a.getAttribute("href"));if(t)t.scrollIntoView({behavior:"smooth"})}});
 /* ===== AI GM 진행 버튼 ===== */
