@@ -298,8 +298,9 @@ body.laying .laybar{display:flex}
       </form>
     </section>
     <section class="panel memo" data-box="memo" id="memoBox">
-      <div class="mtabs" role="tablist" aria-label="내 메모·아이템·효과">
+      <div class="mtabs" role="tablist" aria-label="내 메모·전투 보조·아이템·효과">
         <button type="button" role="tab" data-mt="memo" aria-selected="false">📝 내 메모</button>
+        <button type="button" role="tab" data-mt="fight" aria-selected="false">⚔️ 전투 보조 <span id="fightN" class="cnt"></span></button>
         <button type="button" role="tab" data-mt="item" aria-selected="false">🎒 내 아이템 <span id="itemN" class="cnt"></span></button>
         <button type="button" role="tab" data-mt="fx" aria-selected="false">✨ 내 효과 <span id="fxN" class="cnt"></span></button>
       </div>
@@ -739,28 +740,32 @@ function renderCards(list){party=list;renderPick();
 
 
 
-/* ===== 메모·아이템·효과: boons/{uid}/{id} {name,text,kind,uses,left,t}, memos/{uid} {text,t} ===== */
+/* ===== 메모·아이템·효과: boons/{uid}/{id} {name,text,kind,combat,uses,left,t}, memos/{uid} {text,t} ===== */
 let boons={},memoTimer=null;
 /* 내 메모·아이템·효과 버튼: 누르면 그 칸만 열리고, 열린 버튼을 다시 누르면 닫힘. 마지막 선택은 이 기기에 저장 */
 let mTab="";try{mTab=localStorage.getItem("gm13-mtab")||""}catch(_){}
 function setMTab(t){mTab=t;try{localStorage.setItem("gm13-mtab",t)}catch(_){}
  document.querySelectorAll("#memoBox [data-mt]").forEach(b=>b.setAttribute("aria-selected",b.dataset.mt===t?"true":"false"));
- $("mpMemo").hidden=t!=="memo";$("mpList").hidden=!(t==="item"||t==="fx");if(t==="item"||t==="fx")renderBoons()}
+ $("mpMemo").hidden=t!=="memo";const isL=t==="fight"||t==="item"||t==="fx";$("mpList").hidden=!isL;if(isL)renderBoons()}
 document.querySelector("#memoBox .mtabs").addEventListener("click",e=>{const b=e.target.closest("[data-mt]");if(b)setMTab(mTab===b.dataset.mt?"":b.dataset.mt)});
-/* kind: "item"(물건) | "effect"(효과·인연·상태). 없으면 물건으로 봅니다. uses>0 이고 left>0 인 물건은 '사용 아이템' 칸에 따로 모읍니다. */
+/* kind: "item"(물건) | "effect"(효과·인연·상태). 없으면 물건으로 봅니다. uses>0 이고 left>0 인 물건은 '사용 아이템' 칸에 따로 모읍니다.
+   combat:true 면 물건이든 효과든 '전투 보조' 탭에만 나옵니다(전투에서 바로 쓰는 것). 나머지 물건은 아이템, 배경·인연·상태는 효과 탭. */
 function renderBoons(){
  const list=Object.entries(boons||{}).map(([k,v])=>({...v,_k:k})).sort((a,b)=>num(a.t)-num(b.t));
- const perm=b=>b.uses==null||num(b.uses)===0;const isFx=b=>b.kind==="effect";
+ const perm=b=>b.uses==null||num(b.uses)===0;const isFx=b=>b.kind==="effect";const tabOf=b=>b.combat===true?"fight":isFx(b)?"fx":"item";
  const live=list.filter(b=>num(b.left)>0||perm(b));
- $("itemN").textContent=live.filter(b=>!isFx(b)).length||"";$("fxN").textContent=live.filter(isFx).length||"";
- const usedL=list.filter(b=>!perm(b)&&num(b.left)===0&&(mTab==="fx")===isFx(b));$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
- const shown=$("showUsed").checked?list:live;
+ for(const t of["fight","item","fx"])$(t+"N").textContent=live.filter(b=>tabOf(b)===t).length||"";
+ const usedL=list.filter(b=>!perm(b)&&num(b.left)===0&&tabOf(b)===mTab);$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
+ const shown=($("showUsed").checked?list:live).filter(b=>tabOf(b)===mTab);
  const card=b=>{const left=perm(b)?null:num(b.left);const used=left===0;
   const foot=left==null?`<span class="soft">${isFx(b)?"적용 중":"소지 중"}</span>`:used?'<span class="soft">다 썼음</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 · 남은 ${left}회</button>`;
   return `<li class="b ${isFx(b)?"fx":"it"}${left>0?" usable":""}${used?" used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${foot}</li>`};
- const G=[["🎒 사용 아이템","쓰면 횟수가 줄어드는 물건",x=>!isFx(x)&&!perm(x)],["📦 소지품","가지고 다니는 물건",x=>!isFx(x)&&perm(x)],["✨ 효과·인연","몸에 걸린 효과, 맺은 약속과 신뢰",isFx]];
- const h=G.filter((_,i)=>mTab==="fx"?i===2:i<2).map(([t,sub,f])=>{const L=shown.filter(f);if(!L.length)return"";return `<li class="bg"><span class="bgt">${t} <span class="cnt">${L.filter(x=>num(x.left)>0||perm(x)).length}</span></span><span class="soft">${sub}</span></li>`+L.map(card).join("")}).join("");
- $("boons").innerHTML=h||'<li class="soft">'+(mTab==="fx"?"지금 걸린 효과가 없습니다. GM이 준 효과·인연이 여기에 쌓입니다.":"지금 가진 아이템이 없습니다. GM이 준 물건이 여기에 쌓입니다.")+'</li>';
+ const G={fight:[["🎯 쓰는 것","전투 중에 쓰면 횟수가 줄어듭니다",x=>!perm(x)],["🗡️ 무기·장비","늘 지니고 싸우는 물건",x=>perm(x)&&!isFx(x)],["🛡️ 전술·동료","횟수 없이 전투에서 쓰는 전술과 도움",x=>perm(x)&&isFx(x)]],
+  item:[["🎒 사용 아이템","쓰면 횟수가 줄어드는 물건",x=>!perm(x)],["📦 소지품","가지고 다니는 물건",perm]],
+  fx:[["✨ 효과·인연","이야기 속 인연, 약속, 단서와 상태",()=>true]]}[mTab]||[];
+ const h=G.map(([t,sub,f])=>{const L=shown.filter(f);if(!L.length)return"";return `<li class="bg"><span class="bgt">${t} <span class="cnt">${L.filter(x=>num(x.left)>0||perm(x)).length||""}</span></span><span class="soft">${sub}</span></li>`+L.map(card).join("")}).join("");
+ const none={fight:"지금 전투에 쓸 수 있는 것이 없습니다. 전투에 바로 쓰는 물건과 전술이 여기에 쌓입니다.",item:"지금 가진 아이템이 없습니다. GM이 준 물건이 여기에 쌓입니다.",fx:"지금 걸린 효과가 없습니다. GM이 준 효과·인연이 여기에 쌓입니다."};
+ $("boons").innerHTML=h||`<li class="soft">${none[mTab]||""}</li>`;
 }
 try{$("showUsed").checked=localStorage.getItem("gm13-showused")==="1"}catch(_){}
 setMTab(mTab);
