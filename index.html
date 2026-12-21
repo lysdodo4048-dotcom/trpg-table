@@ -803,7 +803,7 @@ $("showOpts").onclick=()=>setOpts(!document.body.classList.contains("opts"));
 /* ===== 배경 음악 (bgm.js, state/bgm {mood,esc}) ===== */
 let bgm=null,bgmState={mood:"peace",esc:0},bgmMod=null,musicOn=false;
 /* 내 음악: 플레이어 기기의 음악 파일을 IndexedDB에 두고 재생 (저장소·서버에는 올리지 않음)
-   GM은 state/bgm {mood, esc, track} 로 고름. track(파일 앞 번호)이 있으면 그 곡, 없으면 분위기별 기본 곡 */
+   GM은 state/bgm {mood, esc, track, song} 로 고름. song(곡 이름) > track(파일 앞 번호) > 전투면 '고조 N' 곡 > 분위기별 기본 곡 */
 const MOOD_KO={peace:"평온",road:"여정",tension:"긴장",battle:"전투",victory:"승리",sorrow:"슬픔"};
 const OST_MOOD={peace:[9,13,11],road:[6,1],tension:[8,3],battle:[2,7],victory:[10,4],sorrow:[5,12]};
 let myTracks=[],myCur=null;const myA=new Audio();myA.loop=true;myA.preload="auto";
@@ -829,15 +829,28 @@ async function myLoad(){try{const d=await idb();const all=await new Promise(ok=>
 async function mySave(items){const d=await idb();await new Promise((ok,no)=>{const tx=d.transaction("t","readwrite"),st=tx.objectStore("t");st.clear();items.forEach((f,i)=>st.put({n:trackNo(f.name,i),name:f.name,blob:f.blob},String(i)));tx.oncomplete=ok;tx.onerror=()=>no(tx.error)});await myLoad()}
 async function myClear(){const d=await idb();await new Promise(ok=>{const tx=d.transaction("t","readwrite");tx.objectStore("t").clear();tx.oncomplete=ok});myStop();myCur=null;await myLoad();if(musicOn)bgmOn(true)}
 function myUi(){$("myB").textContent=myTracks.length?`🎵 내 음악 ${myTracks.length}곡`:"🎵 음악 파일";$("myX").hidden=!myTracks.length}
-function myPick(){const tr=+bgmState.track;if(tr){const t=myTracks.find(x=>x.n===tr);if(t)return t}
+/* 제13시대 OST(곡 이름으로 고름): 전투는 고조 주사위 번호 곡, '반복' 판이 있으면 앞부분 뒤에 반복 판으로 이어 감 */
+const OST13={peace:["모닥불 곁의 이야기들","제13시대테마"],road:["탐험","하늘부두","스타포트"],tension:["악귀 해안","송곳니 습지","오멘"],victory:["제13시대테마"],sorrow:["잃어버린 시대의 꿈"]};
+const isLoopT=t=>/반복\)?$/.test(prettyName(t.name));
+const baseT=t=>prettyName(t.name).replace(/\s*\(?반복\)?$/,"").trim();
+const songNorm=x=>String(x).replace(/\s+/g,"").replace(/\(.*$/,"");
+function findSong(q){q=songNorm(q);if(!q)return null;const hit=myTracks.filter(t=>{const b=songNorm(baseT(t));return b===q||b.startsWith(q)});return hit.find(t=>!isLoopT(t))||hit[0]||null}
+const loopOf=t=>myTracks.find(x=>x!==t&&isLoopT(x)&&baseT(x)===baseT(t))||null;
+function myPick(){const keep=t=>myCur&&t&&baseT(myCur)===baseT(t)?myCur:t;
+ if(bgmState.song){const t=findSong(bgmState.song);if(t)return keep(t)}
+ const tr=+bgmState.track;if(tr){const t=myTracks.find(x=>x.n===tr);if(t)return t}
+ if(bgmState.mood==="battle"){const t=findSong("고조 "+Math.max(0,Math.min(6,+bgmState.esc||0)));if(t)return keep(t)}
+ const named=(OST13[bgmState.mood]||[]).map(findSong).filter(Boolean);
+ if(named.length){if(myCur&&named.some(t=>baseT(t)===baseT(myCur)))return myCur;return named[0]}
  const want=(OST_MOOD[bgmState.mood]||[]).map(n=>myTracks.find(x=>x.n===n)).filter(Boolean);
  if(myCur&&want.includes(myCur))return myCur;if(want.length)return want[0];
  const keys=Object.keys(OST_MOOD),i=Math.max(0,keys.indexOf(bgmState.mood));return myTracks[i%myTracks.length]}
+myA.addEventListener("ended",()=>{const l=myCur&&loopOf(myCur);if(l){myCur=l;myA.src=l.url;myA.loop=true;myA.currentTime=0;myA.play().catch(e=>console.error(e));bgmLabel()}});
 let myFadeT=null;function myFade(to,ms,done){clearInterval(myFadeT);const from=myA.volume,st=performance.now();myFadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-st)/ms);myA.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(myFadeT);done&&done()}},50)}
 const myVol=()=>Math.pow(+$("bgmV").value/100,1.6);
 function myPlay(){if(!myTracks.length)return;const t=myPick();if(!t)return;
  if(t===myCur&&!myA.paused){myFade(myVol(),600);return}
- const go=()=>{myCur=t;myA.src=t.url;myA.currentTime=0;myA.volume=0;myA.play().then(()=>myFade(myVol(),1800)).catch(e=>console.error(e));bgmLabel()};
+ const go=()=>{myCur=t;myA.loop=!loopOf(t);myA.src=t.url;myA.currentTime=0;myA.volume=0;myA.play().then(()=>myFade(myVol(),1800)).catch(e=>console.error(e));bgmLabel()};
  if(!myA.paused&&myCur)myFade(0,900,go);else go()}
 function myStop(){if(!myA.paused)myFade(0,700,()=>myA.pause())}
 const bgmLabel=()=>{if(!musicOn){$("bgmM").textContent="";return}const m=MOOD_KO[bgmState.mood]||"";$("bgmM").textContent=myTracks.length&&myCur?`${m} · ${prettyName(myCur.name)}`:m+(bgmState.mood==="battle"?" · 고조 "+(bgmState.esc||0):"")};
@@ -854,7 +867,7 @@ $("myF").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!f
   await mySave(items);if(!musicOn)bgmOn(true)}catch(err){console.error(err);$("myB").textContent=lab;alert("음악 파일을 불러오지 못했어요: "+err.message)}};
 myLoad();
 try{const v=localStorage.getItem("gm13-bgmv");if(v)$("bgmV").value=v;if(localStorage.getItem("gm13-bgm")==="1"){const go=()=>{removeEventListener("pointerdown",go);bgmOn(true)};addEventListener("pointerdown",go)}}catch(_){}
-function bgmApply(v){bgmState={mood:(v&&v.mood)||"peace",esc:+(v&&v.esc)||0,track:+(v&&v.track)||0};if(bgmState.mood==="battle"&&bgmState.esc!==escV)setEsc(bgmState.esc,true);if(bgm)bgm.set(bgmState.mood,bgmState.esc);if(musicOn&&myTracks.length)myPlay();bgmLabel()}
+function bgmApply(v){bgmState={mood:(v&&v.mood)||"peace",esc:+(v&&v.esc)||0,track:+(v&&v.track)||0,song:(v&&v.song)||""};if(bgmState.mood==="battle"&&bgmState.esc!==escV)setEsc(bgmState.esc,true);if(bgm)bgm.set(bgmState.mood,bgmState.esc);if(musicOn&&myTracks.length)myPlay();bgmLabel()}
 /* ===== 공유 연결 (Firebase Realtime Database) ===== */
 import("./config.js").then(async({firebaseConfig})=>{
  const conn=$("conn");
