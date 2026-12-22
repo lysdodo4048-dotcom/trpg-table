@@ -60,6 +60,26 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .zoom button.rs{font-size:13px}
 .fig.scene{aspect-ratio:800/480}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+/* 일러스트 탭: 큰 그림 + 아래 작은 그림 줄, 누르면 화면 가득 */
+.art[hidden],.fig[hidden],.artst [hidden]{display:none!important}
+.artst{position:relative;height:clamp(320px,72vh,760px);border-radius:8px;overflow:hidden;background:#1c1510}
+.artst .bgi{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(22px) brightness(.5)}
+.artst .big{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.artst .big img{display:block;width:100%;height:100%;object-fit:contain}
+.artst .none{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center;color:#eadcc0}
+.artnav{position:absolute;top:50%;z-index:2;width:44px;height:56px;margin-top:-28px;border-radius:8px;border:1px solid #5a3b22;background:#f6ecd6e6;color:#2a1d12;font:800 22px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.artnav.pv{left:8px}.artnav.nx{right:8px}.artnav:disabled{opacity:.3;cursor:default}
+.artth{position:relative;display:flex;gap:6px;margin-top:8px;padding:3px;overflow-x:auto;scrollbar-width:thin}
+.artth button{flex:none;width:60px;height:84px;padding:0;border-radius:6px;overflow:hidden;border:0;background:var(--line);cursor:pointer;opacity:.65}
+.artth button:hover{opacity:1}.artth button[aria-current=true]{opacity:1;outline:3px solid var(--red)}
+.artth img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+#tA .new{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--red);vertical-align:middle}#tA .new[hidden]{display:none}
+#artBox{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0d0906;color:#f3ead6}
+#artBox::backdrop{background:#0d0906}
+#artBox[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#artBox img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-out;touch-action:pan-y pinch-zoom}
+#artBox p{margin:0;padding:10px 16px 14px;text-align:center;font:400 17px/1.4 "Maplestory",sans-serif}
+#artBox .x{position:absolute;right:10px;top:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid #5a3b22;background:#f6ecd6e6;color:#2a1d12;font:800 18px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
 .scene-t{font:700 22px/1.2 "Maplestory",sans-serif;margin:12px 0 4px}
 .soft{margin:0;color:var(--soft);font-size:14px}
 .chk{font-size:14px;display:inline-flex;gap:6px;align-items:center;margin-top:6px}
@@ -261,9 +281,14 @@ body.laying .laybar{display:flex}
       <div class="tabs" role="group" aria-label="지도 선택">
         <button id="tE" aria-pressed="true">용 제국 전도</button>
         <button id="tS" aria-pressed="false">현재 장면</button>
+        <button id="tA" aria-pressed="false">일러스트<span class="new" id="artNew" role="img" aria-label="새 그림 있음" hidden></span></button>
       </div>
       <div class="fig" id="fig"><svg id="map" viewBox="0 0 800 518" role="img" aria-label="지도"></svg><div class="zoom"><button id="zIn" aria-label="확대">+</button><button id="zOut" aria-label="축소">−</button><button id="zRs" class="rs">전체</button></div></div>
-      <p class="soft" style="margin-top:6px">휠로 확대·축소, 빈 곳을 끌어 이동, 두 번 클릭하면 전체 보기</p>
+      <div class="art" id="art" hidden>
+        <div class="artst"><div class="bgi" id="artBg"></div><button class="big" id="artBig" type="button" title="누르면 화면 가득 보기"></button><p class="none" id="artNone"></p><button class="artnav pv" id="artPv" type="button" aria-label="이전 그림">‹</button><button class="artnav nx" id="artNx" type="button" aria-label="다음 그림">›</button></div>
+        <div class="artth" id="artTh" role="group" aria-label="일러스트 목록"></div>
+      </div>
+      <p class="soft" id="mapHint" style="margin-top:6px">휠로 확대·축소, 빈 곳을 끌어 이동, 두 번 클릭하면 전체 보기</p>
       <h2 class="scene-t" id="st"></h2>
       <p class="soft" id="sd"></p>
       <label class="chk" id="enW"><input type="checkbox" id="showEn"> 영문 원본 보기</label>
@@ -347,6 +372,7 @@ body.laying .laybar{display:flex}
     </form>
   </details>
 </section>
+<dialog id="artBox" aria-label="일러스트 크게 보기"><img id="artBoxI" alt=""><p id="artBoxC"></p><button class="x" id="artBoxX" type="button" aria-label="닫기">✕</button><button class="artnav pv" id="artBoxPv" type="button" aria-label="이전 그림">‹</button><button class="artnav nx" id="artBoxNx" type="button" aria-label="다음 그림">›</button></dialog>
 <div class="ov" id="ovGuide" role="dialog" aria-modal="true" aria-label="캐릭터 메이킹 가이드"><div class="ovp"><div class="ovh"><h2>캐릭터 메이킹 가이드</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="gbody"></div></div></div>
 <div class="ov" id="ovRules" role="dialog" aria-modal="true" aria-label="규칙"><div class="ovp"><div class="ovh"><h2 id="ovRT">기본 규칙</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="rbody"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
@@ -477,6 +503,49 @@ function sceneSvg(s){
  return h+`<rect width="800" height="480" fill="url(#vg)" pointer-events="none"/>`}
 function token(t,i){const n=String(t.n||"?");const w=Math.max(44,n.length*13+18);return `<g class="tok" data-i="${i}" transform="translate(${num(t.x)} ${num(t.y)})" style="cursor:grab"><ellipse cx="0" cy="16" rx="${w/2-4}" ry="5" fill="#0003"/><rect x="${-w/2}" y="-14" width="${w}" height="28" rx="14" fill="${col(t.c)}" stroke="#fff" stroke-width="2"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">${esc(n)}</text></g>`}
 
+/* ===== 일러스트 탭: gm/{id}의 img·cap, img2·cap2를 시간순으로 모아 보여 줌 =====
+   GM 서술에 그림을 붙이면 저절로 들어옵니다. state/view {view:"art"} 로 모두의 화면을 이 탭으로 돌릴 수 있습니다. */
+/* 저장소 안 그림 경로만 허용: "art/scenes/파일.jpg" */
+const IMGOK=/^art\/[A-Za-z0-9_\/.-]+\.(jpe?g|png|webp)$/;
+let arts=[],artCur=null,artAll="",artLoad=null,artSig="",artTop=null;
+const artIdx=()=>arts.findIndex(a=>a.k===artCur);
+/* 최근 서술(gms)이 바뀔 때마다 합침. 옛 그림은 탭을 처음 열 때 한 번 읽음 */
+function mergeArts(list){
+ const was=arts.length?arts[arts.length-1].k:null,m=new Map(arts.map(a=>[a.k,a]));
+ for(const x of list)for(const [n,u,c] of [[1,x.img,x.cap],[2,x.img2,x.cap2]]){const k=num(x.t)+"-"+n;if(IMGOK.test(u||""))m.set(k,{k,t:num(x.t),n,u,c:String(c||"")});else m.delete(k)}
+ arts=[...m.values()].sort((a,b)=>a.t-b.t||a.n-b.n);
+ const last=arts.length?arts[arts.length-1].k:null;
+ if(artIdx()<0||(artCur===was&&!$("artBox").open))artCur=last;
+ if(artTop!==null&&last&&last!==artTop&&view!=="art")$("artNew").hidden=false;
+ artTop=last||"";
+ if(view==="art")drawArt()}
+function fetchArts(){if(!artLoad||artAll)return;artAll="busy";artLoad().then(l=>{artAll="done";mergeArts(l)}).catch(e=>{console.error(e);artAll="";$("artNone").textContent="그림을 불러오지 못했습니다. 탭을 다시 눌러 주세요."})}
+function drawArt(){
+ $("artNew").hidden=true;const i=artIdx(),a=arts[i],box=$("artBox");
+ $("artPv").disabled=$("artBoxPv").disabled=i<=0;$("artNx").disabled=$("artBoxNx").disabled=i<0||i>=arts.length-1;
+ $("artNone").hidden=!!a;$("artBig").hidden=!a;
+ if(!a){$("artNone").textContent=artAll==="done"?"아직 일러스트가 없습니다. GM이 장면에 그림을 붙이면 여기에 모입니다.":"그림을 불러오는 중입니다.";$("st").textContent="일러스트";$("sd").textContent="";$("artBg").style.backgroundImage="";$("artTh").innerHTML="";artSig="";return}
+ const alt=a.c||"장면 그림";
+ if($("artBig").dataset.u!==a.u){$("artBig").dataset.u=a.u;$("artBig").innerHTML=`<img src="${esc(a.u)}" alt="${esc(alt)}">`;$("artBg").style.backgroundImage=`url("${a.u}")`}
+ if(box.open){if($("artBoxI").getAttribute("src")!==a.u)$("artBoxI").src=a.u;$("artBoxI").alt=alt;$("artBoxC").textContent=a.c}
+ const d=new Date(a.t);$("st").textContent=a.c||"일러스트";$("sd").textContent=`${d.getMonth()+1}월 ${d.getDate()}일 · ${i+1} / ${arts.length}`;
+ const th=$("artTh"),sig=arts.map(x=>x.k+x.u+x.c).join("|");
+ if(sig!==artSig){artSig=sig;th.innerHTML=arts.map(x=>`<button type="button" data-k="${x.k}" title="${esc(x.c)}"><img src="${esc(x.u)}" alt="${esc(x.c||"장면 그림")}" loading="lazy"></button>`).join("")}
+ for(const b of th.children){const on=b.dataset.k===a.k;b.setAttribute("aria-current",on);if(on)th.scrollLeft=b.offsetLeft-(th.clientWidth-b.offsetWidth)/2}}
+function goArt(n){const a=arts[artIdx()+n];if(a){artCur=a.k;drawArt()}}
+function openArt(k){if(!arts.some(a=>a.k===k))return;artCur=k;const b=$("artBox");if(!b.open)b.showModal();fetchArts();drawArt();if(view!=="art")draw()}
+/* 새 그림 표시가 있으면 새 그림부터, 없으면 보던 그림 그대로 */
+const showArts=newest=>{if(arts.length&&(newest||!$("artNew").hidden))artCur=arts[arts.length-1].k;view="art";fetchArts();draw()};
+$("tA").onclick=()=>showArts(false);
+$("artPv").onclick=$("artBoxPv").onclick=()=>goArt(-1);$("artNx").onclick=$("artBoxNx").onclick=()=>goArt(1);
+$("artBig").onclick=()=>openArt(artCur);
+$("artTh").onclick=e=>{const b=e.target.closest("button");if(b){artCur=b.dataset.k;drawArt()}};
+$("artBoxX").onclick=()=>$("artBox").close();
+{let sx=null,moved=false;const im=$("artBoxI");im.draggable=false;
+ im.onpointerdown=e=>{sx=e.isPrimary?e.clientX:null;moved=false};
+ im.onpointerup=e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>50){moved=true;goArt(dx<0?1:-1)}};
+ im.onpointercancel=()=>{sx=null};im.onclick=()=>{if(!moved)$("artBox").close()}}
+$("artBox").onkeydown=$("art").onkeydown=e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();e.stopPropagation();goArt(e.key==="ArrowLeft"?-1:1)}};
 /* 공유 상태: state/scene(현재 장면), state/empire(전도 위 일행 표시) */
 let view="empire";
 let scene={kind:"region",title:"장면 준비 중",desc:"게임이 시작되면 GM이 이야기에 맞춰 장면 지도를 올립니다.",tokens:[]};
@@ -484,6 +553,8 @@ let emp={title:"용 제국 전도",desc:"13시대의 무대인 용 제국입니�
 let db=null,me=null,mapUrl="",mapOverlay=false;
 let vb=[0,0,800,518],vbView=null,pan=null;
 function draw(){
+ const isA=view==="art";$("fig").hidden=isA;$("mapHint").hidden=isA;$("art").hidden=!isA;$("tA").setAttribute("aria-pressed",isA);
+ if(isA){$("tE").setAttribute("aria-pressed",false);$("tS").setAttribute("aria-pressed",false);$("enW").style.display="none";drawArt();return}
  const isE=view==="empire";const s=isE?emp:scene;
  $("fig").classList.toggle("scene",!isE);const base=isE?[0,0,800,518]:[0,0,800,480];if(vbView!==view){vb=[...base];vbView=view}svg.setAttribute("viewBox",vb.join(" "));
  svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(token).join("");
@@ -554,7 +625,7 @@ for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("feed").addEven
 const PCC=["#2f6fb0","#3d8a4f","#8a55c4","#1f8f8f","#d07a1a","#c0508e","#9c8a20","#4f62c8"];
 const pcCol=x=>{const k=String(x.uid||x.who||"");let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return PCC[h%PCC.length]};
 /* GM 서술에 붙는 장면 그림: gm/{id}.img = "art/scenes/파일.jpg" (저장소 안 경로만 허용) */
-const IMGOK=/^art\/[A-Za-z0-9_\/.-]+\.(jpe?g|png|webp)$/;
+$("feed").addEventListener("click",e=>{const a=e.target.closest("a.gimg");if(!a||e.ctrlKey||e.metaKey||e.shiftKey||!arts.some(x=>x.k===a.dataset.k))return;e.preventDefault();openArt(a.dataset.k)});
 function renderFeed(){
  const all=[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t));
  if(!all.length)return;
@@ -565,7 +636,7 @@ function renderFeed(){
  else{const top=Math.max(0,...gmSeen);for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);if(k>top)fresh=x}}}
  if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
  $("feed").innerHTML=`<li class="more">${moreDone?"여기가 처음 기록입니다.":moreBusy?"이전 기록을 불러오는 중…":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."}</li>`+all.map(x=>{
-  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span>${on?"":[[x.img,x.cap],[x.img2,x.cap2]].filter(([u])=>IMGOK.test(u||"")).map(([u,c])=>`<a class="gimg" href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(c||"장면 그림")}" loading="lazy"></a>`).join("")}</li>`}
+  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span>${on?"":[[x.img,x.cap,1],[x.img2,x.cap2,2]].filter(([u])=>IMGOK.test(u||"")).map(([u,c,n])=>`<a class="gimg" data-k="${k}-${n}" href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(c||"장면 그림")}" loading="lazy"></a>`).join("")}</li>`}
   if(x.kind==="roll")return `<li class="roll pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
   return `<li class="pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
  const f=$("feed");
@@ -889,12 +960,13 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(D.ref(rt,".info/connected"),s=>{conn.textContent=s.val()?"함께 연결됨":"연결 끊김, 다시 잇는 중"});
   D.onValue(R("state/scene"),s=>{if(s.exists()){scene={tokens:[],...s.val()};draw()}});
   D.onValue(R("state/empire"),s=>{if(s.exists()){emp={...emp,...s.val()};draw()}});
-  D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){view=v.view==="scene"?"scene":"empire";draw()}});
+  D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){if(v.view==="art")showArts(true);else{view=v.view==="scene"?"scene":"empire";draw()}}});
   D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay===true;draw()});
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
   {let uL=null,uG=null;feedSub=()=>{if(uL)uL();if(uG)uG();
    uL=D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(LIM.log)),s=>{logs=Object.values(s.val()||{});renderFeed()});
-   uG=D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(LIM.gm)),s=>{gms=Object.values(s.val()||{});renderFeed()})};feedSub()}
+   uG=D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(LIM.gm)),s=>{gms=Object.values(s.val()||{});renderFeed();mergeArts(gms)})};feedSub()}
+  artLoad=()=>D.get(R("gm")).then(s=>Object.values(s.val()||{}));if(view==="art")fetchArts();
   D.onValue(R("state/turn"),s=>{turn=s.val();if(turn&&turn.mode!=="gm")lastTurn=turn;renderTurn()});
   D.onValue(D.query(R("ask"),D.orderByChild("t"),D.limitToLast(40)),s=>{asks=Object.values(s.val()||{}).sort((a,b)=>num(a.t)-num(b.t));renderAsks()});
   D.onValue(R("state/bgm"),s=>bgmApply(s.val()));
