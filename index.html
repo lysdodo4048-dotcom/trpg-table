@@ -334,7 +334,7 @@ body.laying .laybar{display:flex}
         <p class="soft" id="memoS"></p>
       </div>
       <div class="mpane" id="mpList" hidden>
-        <label class="soft" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showUsed"> 다 쓴 것도 보기 <span id="usedN"></span></label><ul class="boons" id="boons"></ul>
+        <label class="soft" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showUsed"> 다 쓴 것·지난 이야기도 보기 <span id="usedN"></span></label><ul class="boons" id="boons"></ul>
       </div>
     </section>
     <details class="panel memo" data-box="ask" id="askBox" open>
@@ -820,21 +820,22 @@ function setMTab(t){mTab=t;try{localStorage.setItem("gm13-mtab",t)}catch(_){}
  $("mpMemo").hidden=t!=="memo";const isL=t==="fight"||t==="item"||t==="fx";$("mpList").hidden=!isL;if(isL)renderBoons()}
 document.querySelector("#memoBox .mtabs").addEventListener("click",e=>{const b=e.target.closest("[data-mt]");if(b)setMTab(mTab===b.dataset.mt?"":b.dataset.mt)});
 /* kind: "item"(물건) | "effect"(효과·인연·상태). 없으면 물건으로 봅니다. uses>0 이고 left>0 인 물건은 '사용 아이템' 칸에 따로 모읍니다.
-   combat:true 면 물건이든 효과든 '전투 보조' 탭에만 나옵니다(전투에서 바로 쓰는 것). 나머지 물건은 아이템, 배경·인연·상태는 효과 탭. */
+   combat:true 면 물건이든 효과든 '전투 보조' 탭에만 나옵니다(전투에서 바로 쓰는 것). 나머지 물건은 아이템, 배경·인연·상태는 효과 탭.
+   done:true 는 이야기에서 끝난 항목(밤마다 정리). 목록에서 빠지고 '다 쓴 것 보기'를 켤 때만 보입니다. */
 function renderBoons(){
  const list=Object.entries(boons||{}).map(([k,v])=>({...v,_k:k})).sort((a,b)=>num(a.t)-num(b.t));
  const perm=b=>b.uses==null||num(b.uses)===0;const isFx=b=>b.kind==="effect";const tabOf=b=>b.combat===true?"fight":isFx(b)?"fx":"item";
- const live=list.filter(b=>num(b.left)>0||perm(b));
+ const live=list.filter(b=>b.done!==true&&(num(b.left)>0||perm(b)));
  for(const t of["fight","item","fx"])$(t+"N").textContent=live.filter(b=>tabOf(b)===t).length||"";
- const usedL=list.filter(b=>!perm(b)&&num(b.left)===0&&tabOf(b)===mTab);$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
+ const usedL=list.filter(b=>(b.done===true||!perm(b)&&num(b.left)===0)&&tabOf(b)===mTab);$("usedN").textContent=usedL.length?`(${usedL.length})`:"";
  const shown=($("showUsed").checked?list:live).filter(b=>tabOf(b)===mTab);
- const card=b=>{const left=perm(b)?null:num(b.left);const used=left===0;
-  const foot=left==null?`<span class="soft">${isFx(b)?"적용 중":"소지 중"}</span>`:used?'<span class="soft">다 썼음</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 · 남은 ${left}회</button>`;
+ const card=b=>{const left=perm(b)?null:num(b.left);const used=left===0||b.done===true;
+  const foot=b.done===true?'<span class="soft">지난 이야기 (정리됨)</span>':left==null?`<span class="soft">${isFx(b)?"적용 중":"소지 중"}</span>`:used?'<span class="soft">다 썼음</span>':`<button class="use" data-k="${esc(b._k)}">사용하기 · 남은 ${left}회</button>`;
   return `<li class="b ${isFx(b)?"fx":"it"}${left>0?" usable":""}${used?" used":""}"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${foot}</li>`};
  const G={fight:[["🎯 쓰는 것","전투 중에 쓰면 횟수가 줄어듭니다",x=>!perm(x)],["🗡️ 무기·장비","늘 지니고 싸우는 물건",x=>perm(x)&&!isFx(x)],["🛡️ 전술·동료","횟수 없이 전투에서 쓰는 전술과 도움",x=>perm(x)&&isFx(x)]],
   item:[["🎒 사용 아이템","쓰면 횟수가 줄어드는 물건",x=>!perm(x)],["📦 소지품","가지고 다니는 물건",perm]],
   fx:[["✨ 효과·인연","이야기 속 인연, 약속, 단서와 상태",()=>true]]}[mTab]||[];
- const h=G.map(([t,sub,f])=>{const L=shown.filter(f);if(!L.length)return"";return `<li class="bg"><span class="bgt">${t} <span class="cnt">${L.filter(x=>num(x.left)>0||perm(x)).length||""}</span></span><span class="soft">${sub}</span></li>`+L.map(card).join("")}).join("");
+ const h=G.map(([t,sub,f])=>{const L=shown.filter(f);if(!L.length)return"";return `<li class="bg"><span class="bgt">${t} <span class="cnt">${L.filter(x=>x.done!==true&&(num(x.left)>0||perm(x))).length||""}</span></span><span class="soft">${sub}</span></li>`+L.map(card).join("")}).join("");
  const none={fight:"지금 전투에 쓸 수 있는 것이 없습니다. 전투에 바로 쓰는 물건과 전술이 여기에 쌓입니다.",item:"지금 가진 아이템이 없습니다. GM이 준 물건이 여기에 쌓입니다.",fx:"지금 걸린 효과가 없습니다. GM이 준 효과·인연이 여기에 쌓입니다."};
  $("boons").innerHTML=h||`<li class="soft">${none[mTab]||""}</li>`;
 }
