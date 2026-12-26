@@ -317,7 +317,7 @@ body.laying .laybar{display:flex}
     <section class="panel" data-box="act">
       <div class="acth"><h2>내 행동</h2><span class="gmdot off" id="gmDot">GM 자리 비움</span><button class="btn gmgo" type="button" id="gmGo" title="GM을 불러 다음 장면을 서술하게 합니다">진행 ▶</button></div>
       <form id="act">
-        <textarea id="actT" placeholder="캐릭터가 무엇을 하는지, 무슨 말을 하는지 적어 주세요." aria-label="행동"></textarea>
+        <textarea id="actT" placeholder="캐릭터가 무엇을 하는지, 무슨 말을 하는지 적어 주세요. (Enter 올리기 · Shift+Enter 줄바꿈 · Caps Lock 누른 채 Enter 진행)" aria-label="행동"></textarea>
         <div class="row"><button class="btn" type="submit">기록에 올리기</button></div>
         <p class="soft" id="actS"></p>
       </form>
@@ -718,7 +718,22 @@ $("turnPick").addEventListener("click",e=>{const b=e.target.closest("button");if
  if(b.dataset.tm){setTurn({mode:b.dataset.tm,names:[],join:[]});return}
  const n=b.dataset.tn;const cur=turn&&turn.mode==="pc"?[...(turn.names||[])]:[];
  const next=cur.includes(n)?cur.filter(x=>x!==n):[...cur,n];setTurn({mode:"pc",names:next,join:[]})});
-$("act").addEventListener("submit",async e=>{e.preventDefault();const t=$("actT").value.trim();if(!t)return;$("actS").textContent="올리는 중…";const ok=await post({kind:"act",text:t.slice(0,2000)});$("actS").textContent=ok?"올렸습니다":"올리지 못했습니다. 연결을 확인하세요";if(ok)$("actT").value=""});
+let actBusy=false;
+$("act").addEventListener("submit",async e=>{e.preventDefault();const t=$("actT").value.trim();if(!t||actBusy)return;actBusy=true;$("actS").textContent="올리는 중…";try{const ok=await post({kind:"act",text:t.slice(0,2000)});$("actS").textContent=ok?"올렸습니다":"올리지 못했습니다. 연결을 확인하세요";if(ok&&$("actT").value.trim()===t)$("actT").value=""}finally{actBusy=false}});
+/* 내 행동 칸 단축키: Enter = 기록에 올리기, Shift+Enter = 줄바꿈, Caps Lock을 누른 채 Enter = 진행(올리고 GM 부르기).
+   Caps Lock은 켜짐 상태가 아니라 '누르고 있는지'만 봅니다(켜 둔 채로 Enter를 쳐서 실수로 진행되지 않게).
+   한글 조합 중 Enter(isComposing/229)는 무시하고, 조합이 끝난 뒤 들어오는 Enter로 처리해 글이 잘리거나 두 번 올라가지 않게 합니다. */
+let capsHeld=false;
+addEventListener("keydown",e=>{if(e.key==="CapsLock"||e.code==="CapsLock")capsHeld=true},true);
+addEventListener("keyup",e=>{if(e.key!=="Enter")capsHeld=false},true);
+addEventListener("blur",()=>{capsHeld=false});
+$("actT").addEventListener("keydown",e=>{
+ if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;
+ if(e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;
+ e.preventDefault();
+ if(capsHeld){const g=$("gmGo");if(g&&!g.disabled)g.click();return}
+ $("act").requestSubmit();
+});
 
 /* ===== 주사위 ===== */
 const DIE={4:"M37 6L70 66H4Z",6:"M10 10H64V64H10Z",8:"M37 3L70 37L37 71L4 37Z",10:"M37 3L70 30L37 71L4 30Z",12:"M37 3L70 27L58 68H16L4 27Z",20:"M37 2L69 20V54L37 72L5 54V20Z"};
