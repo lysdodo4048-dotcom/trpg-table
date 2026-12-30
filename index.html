@@ -92,6 +92,25 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .feed li.gm{background:light-dark(#fffaf0,#211a12);border-left:5px solid var(--red);font-family:"Maplestory",sans-serif;font-weight:400;font-size:17px}
 .feed .gimg{display:block;margin-top:10px;max-width:360px}
 .feed .gimg img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.feed li.day{padding:14px 4px 4px;border:0;border-top:2px solid var(--red);border-radius:0;background:none;font:700 17px "NEXON Lv1 Gothic",sans-serif;color:var(--red)}
+.feed li.day small{font-weight:400;font-size:14px;color:var(--soft);margin-left:8px}
+.feed li.more button{min-height:44px;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:var(--ink);color:var(--bg);font:700 14px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.daybar{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.daybar[hidden],.daybar [hidden]{display:none}
+.daybar button{min-height:44px;min-width:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 14px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+.daybar button:disabled{opacity:.35;cursor:default}
+.daybar #dayPick{flex:1 1 auto;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg)}
+.daybar #dayNow{flex:none;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.daybar #dayNow.fresh{background:var(--red);border-color:var(--red);color:#fff}
+@media(max-width:600px){.daybar{flex-wrap:wrap}.daybar #dayPick{flex:1 1 0}.daybar #dayNow{flex:1 0 100%}}
+#ovDays .ovp{max-width:560px}
+.daylist{overflow-y:auto;padding:8px 14px 20px;overscroll-behavior:contain}
+.daylist h3{margin:16px 4px 6px;font-size:15px;color:var(--red)}
+.daylist button{display:flex;gap:10px;align-items:center;width:100%;min-height:46px;padding:9px 12px;margin:0 0 4px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 15px "NEXON Lv1 Gothic",sans-serif;text-align:left;cursor:pointer}
+.daylist button span{font-weight:400;font-size:14px;color:var(--soft);min-width:0}
+.daylist button b{flex:none}
+.daylist button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.daylist button[aria-current=true] span{color:inherit;opacity:.8}
 .feed li.roll{border-left:5px solid var(--felt)}
 .feed li.pc{border-left:5px solid var(--pc);background:color-mix(in srgb,var(--pc) 7%,transparent)}
 .feed li.pc .who{color:var(--pc)}
@@ -295,6 +314,7 @@ body.laying .laybar{display:flex}
     </section>
     <section class="panel" data-box="feed" aria-label="진행 기록">
       <h2>진행 기록</h2>
+      <div class="daybar" id="dayBar" hidden><button type="button" id="dayPrev" aria-label="이 날 처음 또는 전날로" title="이 날 처음 · 한 번 더 누르면 전날">◀</button><button type="button" id="dayPick" aria-haspopup="dialog" title="일차 골라 그날 서술로 가기">🔖 일차 고르기</button><button type="button" id="dayNext" aria-label="다음 날로" title="다음 날">▶</button><button type="button" id="dayNow" hidden>지금으로 ▼</button></div>
       <ul class="feed" id="feed"><li>아직 기록이 없습니다. GM의 첫 서술을 기다리는 중입니다.</li></ul>
       <div class="feedgrip" id="feedGrip" role="separator" aria-orientation="horizontal" aria-label="진행 기록 높이 조절" tabindex="0" title="끌어서 높이 조절 · 두 번 누르면 원래 크기"><span></span></div>
     </section>
@@ -374,6 +394,7 @@ body.laying .laybar{display:flex}
 </section>
 <dialog id="artBox" aria-label="일러스트 크게 보기"><img id="artBoxI" alt=""><p id="artBoxC"></p><button class="x" id="artBoxX" type="button" aria-label="닫기">✕</button><button class="artnav pv" id="artBoxPv" type="button" aria-label="이전 그림">‹</button><button class="artnav nx" id="artBoxNx" type="button" aria-label="다음 그림">›</button></dialog>
 <div class="ov" id="ovGuide" role="dialog" aria-modal="true" aria-label="캐릭터 메이킹 가이드"><div class="ovp"><div class="ovh"><h2>캐릭터 메이킹 가이드</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="gbody"></div></div></div>
+<div class="ov" id="ovDays" role="dialog" aria-modal="true" aria-label="일차별 서술"><div class="ovp"><div class="ovh"><h2>일차별 서술</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="daylist" id="dayList"></div></div></div>
 <div class="ov" id="ovRules" role="dialog" aria-modal="true" aria-label="규칙"><div class="ovp"><div class="ovh"><h2 id="ovRT">기본 규칙</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="rbody"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 <script type="module">
@@ -626,25 +647,82 @@ const PCC=["#2f6fb0","#3d8a4f","#8a55c4","#1f8f8f","#d07a1a","#c0508e","#9c8a20"
 const pcCol=x=>{const k=String(x.uid||x.who||"");let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return PCC[h%PCC.length]};
 /* GM 서술에 붙는 장면 그림: gm/{id}.img = "art/scenes/파일.jpg" (저장소 안 경로만 허용) */
 $("feed").addEventListener("click",e=>{const a=e.target.closest("a.gimg");if(!a||e.ctrlKey||e.metaKey||e.shiftKey||!arts.some(x=>x.k===a.dataset.k))return;e.preventDefault();openArt(a.dataset.k)});
+function feedItem(x){
+  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}" data-t="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span>${on?"":[[x.img,x.cap,1],[x.img2,x.cap2,2]].filter(([u])=>IMGOK.test(u||"")).map(([u,c,n])=>`<a class="gimg" data-k="${k}-${n}" href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(c||"장면 그림")}" loading="lazy"></a>`).join("")}</li>`}
+  if(x.kind==="roll")return `<li class="roll pc" data-t="${num(x.t)}" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
+  return `<li class="pc" data-t="${num(x.t)}" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}
+/* 기록을 이어 붙이면서 새 하루가 시작되는 자리에 일차 표시를 넣음. first: 목록의 맨 앞이 전체 기록의 처음인지 */
+function feedHTML(list,first,prevT){let h="",p=prevT!==undefined?prevT:first?-1:null;
+ for(const x of list){const t=num(x.t);if(p!==null)for(const d of days)if(d.t>p&&d.t<=t)h+=`<li class="day" data-day="${d.t}" data-t="${d.t}">🔖 ${esc(d.label)}${d.title?`<small>${esc(d.title)}</small>`:""}</li>`;p=t;h+=feedItem(x)}
+ return h}
+/* ===== 일차 책갈피: days/{id} = {t(그날 첫 서술의 t), label, title, part} =====
+   GM이 새 하루의 첫 서술을 올릴 때 하나씩 추가. 빠뜨려도 서술이 "22일차 아침."처럼 시작하면 임시 책갈피가 저절로 생김.
+   지난 일차를 고르면 feed가 '돌아보기'(back)로 바뀌어 그날 둘레만 그리고, 위아래로 넘기면 앞뒤 기록이 이어짐 */
+let daysNet=[],days=[],back=null,histP=null,histLoad=null,pin=null;
+const BACK_N=50,LEAD=6;
+const allNow=()=>[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t));
+function calcDays(){const n=l=>+((String(l).match(/^(\d+)일차/)||[])[1]||0);const out=daysNet.slice();
+ if(out.length){let top=Math.max(...out.map(d=>n(d.label))),last=out[out.length-1];
+  for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){if(num(x.t)<=last.t)continue;
+   for(const l of String(x.text||"").split("\n")){const m=l.match(/^\s*(?:※\s*)?(\d+)일차(?: ?(?:새벽|아침))?(?=[\s.,(]|$)/);
+    if(m&&+m[1]===top+1&&!/[:：]|계획/.test(l.slice(0,24))){top++;last={t:num(x.t),label:m[1]+"일차",title:"",part:last.part};out.push(last);break}}}}
+ const same=out.length===days.length&&out.every((d,i)=>d.t===days[i].t&&d.label===days[i].label&&d.title===days[i].title);days=out;return !same}
+const dayIdx=t=>{let k=-1;days.forEach((d,i)=>{if(d.t<=t)k=i});return k};
+/* 지금 화면 맨 위에 보이는 기록의 시각 */
+function viewT(){const f=$("feed"),y=f.scrollTop+12;let t=null;if(!back&&f.scrollHeight-f.scrollTop-f.clientHeight<5&&f.lastElementChild&&f.lastElementChild.dataset.t)return +f.lastElementChild.dataset.t;for(const li of f.children){if(!li.dataset.t)continue;if(t!==null&&li.offsetTop>y)break;t=+li.dataset.t}return t}
+let dayCur=-1;
+function paintDays(){const b=$("dayBar");b.hidden=!days.length;if(!days.length)return;
+ const t=viewT();dayCur=t===null?days.length-1:Math.max(0,dayIdx(t));const d=days[dayCur];
+ $("dayPick").textContent=`🔖 ${d.label}${d.title?" · "+d.title:""} ▾`;$("dayNext").disabled=dayCur>=days.length-1;$("dayPrev").disabled=dayCur===0&&!!back&&back.a===0&&$("feed").scrollTop<20;
+ $("dayNow").hidden=!back;$("dayNow").classList.toggle("fresh",!!(back&&back.fresh));$("dayNow").textContent=back&&back.fresh?"새 서술 ▼":"지금으로 ▼"}
+const backTop=()=>`<li class="more">${back.a>0?"▲ 위로 올리면 앞 기록이 이어집니다.":"여기가 처음 기록입니다."}</li>`;
+const backEnd=()=>back.b<back.list.length?`<li class="more end">▼ 내리면 다음 기록이 이어집니다.</li>`:`<li class="more end"><button type="button" data-now="1">지금 이야기로 돌아가기</button></li>`;
+const backHTML=(a,b)=>feedHTML(back.list.slice(a,b),a===0,a>0?num(back.list[a-1].t):undefined);
+async function goDay(i){const d=days[i];if(!d||!histLoad)return;const f=$("feed");$("dayPick").textContent="🔖 "+d.label+" 찾는 중…";
+ try{if(!histP)histP=histLoad();const h=await histP;const m=new Map();for(const x of [...h,...allNow()])m.set(x.src+num(x.t)+(x.uid||""),x);
+  if(typ)skipType();
+  const list=[...m.values()].sort((a,b)=>num(a.t)-num(b.t));let k=list.findIndex(x=>num(x.t)>=d.t);if(k<0)k=list.length-1;
+  back={list,a:Math.max(0,k-LEAD),b:Math.min(list.length,k+BACK_N),fresh:!!(back&&back.fresh)};
+  f.innerHTML=backTop()+backHTML(back.a,back.b)+backEnd();
+  pin=d.t;pinTo();paintDays();$("dayBar").scrollIntoView({block:"nearest"})}
+ catch(e){histP=null;console.error(e);$("dayPick").textContent="기록을 불러오지 못했어요. 다시 눌러 주세요"}}
+/* 위쪽 그림이 늦게 뜨며 밀려도, 직접 넘기기 전까지는 그날 첫머리에 붙잡아 둠 */
+function pinTo(){const li=pin!==null&&$("feed").querySelector(`li[data-day="${pin}"]`);if(li)$("feed").scrollTop=li.offsetTop-2}
+$("feed").addEventListener("load",()=>{if(back&&pin!==null)pinTo()},true);
+for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("feed").addEventListener(ev,()=>{pin=null},{passive:true});
+function goNow(){if(!back)return;const fresh=back.fresh;back=null;pin=null;renderFeed();const f=$("feed"),li=fresh&&newT&&f.querySelector(`li[data-gt="${newT}"]`);f.scrollTop=li?li.offsetTop-4:f.scrollHeight;paintDays()}
+function backScroll(){const f=$("feed");
+ if(back.b<back.list.length&&f.scrollHeight-f.scrollTop-f.clientHeight<600){const b0=back.b;back.b=Math.min(back.list.length,b0+BACK_N);const e=f.querySelector("li.end");if(e)e.remove();f.insertAdjacentHTML("beforeend",backHTML(b0,back.b)+backEnd())}
+ if(pin===null&&back.a>0&&f.scrollTop<30){const a0=back.a,h=f.scrollHeight,y=f.scrollTop;back.a=Math.max(0,a0-BACK_N);f.querySelector("li.more").remove();f.insertAdjacentHTML("afterbegin",backTop()+backHTML(back.a,a0));f.scrollTop=y+f.scrollHeight-h}}
+let dayRaf=0;
+$("feed").addEventListener("scroll",()=>{if(back)backScroll();if(!dayRaf)dayRaf=requestAnimationFrame(()=>{dayRaf=0;paintDays()})},{passive:true});
+$("feed").addEventListener("click",e=>{if(e.target.closest("[data-now]"))goNow()});
+$("dayNow").onclick=goNow;
+$("dayNext").onclick=()=>goDay(dayCur+1);
+$("dayPrev").onclick=()=>{const t=viewT(),li=$("feed").querySelector(`li[data-day="${days[dayCur].t}"]`);const atTop=li&&Math.abs(li.offsetTop-$("feed").scrollTop)<40;goDay(atTop||t===null?Math.max(0,dayCur-1):dayCur)};
+$("dayPick").onclick=()=>{let part=null;$("dayList").innerHTML=days.map((d,i)=>{const h=d.part&&d.part!==part?`<h3>${esc(d.part)}</h3>`:"";part=d.part||part;return h+`<button type="button" data-di="${i}" aria-current="${i===dayCur}"><b>${esc(d.label)}</b><span>${esc(d.title||"")}</span></button>`}).join("");
+ openOv("ovDays");const c=$("dayList").querySelector("[aria-current=true]");if(c)c.scrollIntoView({block:"center"})};
+$("dayList").addEventListener("click",e=>{const b=e.target.closest("[data-di]");if(!b)return;closeOv($("ovDays"));goDay(+b.dataset.di)});
 function renderFeed(){
- const all=[...logs.map(x=>({...x,src:"log"})),...gms.map(x=>({...x,src:"gm"}))].sort((a,b)=>num(a.t)-num(b.t));
+ const all=allNow();
  if(!all.length)return;
+ calcDays();
  moreDone=logs.length<LIM.log&&gms.length<LIM.gm;
  const f0=$("feed"),atBot=f0.scrollHeight-f0.scrollTop-f0.clientHeight<40,fromBot=f0.scrollHeight-f0.scrollTop;
  const gts=gms.map(x=>num(x.t));let fresh=null;
  if(gmSeen===null)gmSeen=new Set(gts);
  else{const top=Math.max(0,...gmSeen);for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);if(k>top)fresh=x}}}
+ /* 지난 일차를 돌아보는 중이면 화면은 그대로 두고, 새 서술이 왔다는 표시만 켬 */
+ if(back){if(fresh){newT=num(fresh.t);back.fresh=true}paintDays();return}
  if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
- $("feed").innerHTML=`<li class="more">${moreDone?"여기가 처음 기록입니다.":moreBusy?"이전 기록을 불러오는 중…":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."}</li>`+all.map(x=>{
-  if(x.src==="gm"){const k=num(x.t),on=typ&&typ.t===k;return `<li class="gm${k===newT?" new":""}${on?" typing":""}" data-gt="${k}"><span class="tm"><span class="gmt">GM</span>${fmtT(x.t)}</span><span class="gtx">${fmtGM(on?typ.full.slice(0,typ.n):x.text)}</span>${on?"":[[x.img,x.cap,1],[x.img2,x.cap2,2]].filter(([u])=>IMGOK.test(u||"")).map(([u,c,n])=>`<a class="gimg" data-k="${k}-${n}" href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(c||"장면 그림")}" loading="lazy"></a>`).join("")}</li>`}
-  if(x.kind==="roll")return `<li class="roll pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>🎲 ${esc(x.why?x.why+" · ":"")}${esc(x.line)} → <span class="num">${esc(x.total)}</span>${x.crit?' <span class="tag c">순수 20</span>':""}${x.fumble?' <span class="tag f">순수 1</span>':""}</li>`;
-  return `<li class="pc" style="--pc:${pcCol(x)}"><span class="tm">${fmtT(x.t)}</span><span class="who">${esc(x.who||"누군가")}</span>${esc(x.text)}</li>`}).join("");
+ $("feed").innerHTML=`<li class="more">${moreDone?"여기가 처음 기록입니다.":moreBusy?"이전 기록을 불러오는 중…":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."}</li>`+feedHTML(all,moreDone);
  const f=$("feed");
  if(fresh){const li=f.querySelector(`li[data-gt="${newT}"]`);if(li)f.scrollTop=li.offsetTop-4;if(typ)typ.h=setTimeout(typeStep,TYPE_MS)}
  else if(moreBusy||!atBot)f.scrollTop=f.scrollHeight-fromBot;
  else if(!typ)f.scrollTop=f.scrollHeight;
+ paintDays();
 }
-$("feed").addEventListener("scroll",()=>{const f=$("feed");if(f.scrollTop>30||moreBusy||moreDone||!feedSub)return;moreBusy=true;const li=f.querySelector("li.more");if(li)li.textContent="이전 기록을 불러오는 중…";LIM.log+=LIM_STEP.log;LIM.gm+=LIM_STEP.gm;feedSub();setTimeout(()=>{moreBusy=false;const m=$("feed").querySelector("li.more");if(m)m.textContent=moreDone?"여기가 처음 기록입니다.":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."},1500)},{passive:true});
+$("feed").addEventListener("scroll",()=>{const f=$("feed");if(back||f.scrollTop>30||moreBusy||moreDone||!feedSub)return;moreBusy=true;const li=f.querySelector("li.more");if(li)li.textContent="이전 기록을 불러오는 중…";LIM.log+=LIM_STEP.log;LIM.gm+=LIM_STEP.gm;feedSub();setTimeout(()=>{moreBusy=false;const m=$("feed").querySelector("li.more");if(m)m.textContent=moreDone?"여기가 처음 기록입니다.":"▲ 위로 끝까지 올리면 이전 기록을 더 불러옵니다."},1500)},{passive:true});
 /* ===== 배치 바꾸기: 상자를 두 칸 사이에서 끌어 옮김. 이 기기 localStorage에만 저장 ===== */
 (()=>{const K="gm13-layout",main=document.querySelector("main"),cols=[...main.querySelectorAll(".col")],B=[...document.querySelectorAll("[data-box]")];
  const NAMES={map:"지도",feed:"진행 기록",dice:"주사위 판",act:"내 행동",memo:"메모·아이템·효과",ask:"GM 자유소통"};
@@ -688,7 +766,7 @@ $("feed").addEventListener("scroll",()=>{const f=$("feed");if(f.scrollTop>30||mo
 })();
 const myName=()=>$("f_name").value.trim()||"이름 없는 모험가";
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-async function post(data){if(!db)return false;try{await db.collection("log").doc(newId()).set({...data,who:myName(),uid:me||"",t:Date.now()});autoJoin();return true}catch(e){return false}}
+async function post(data){if(!db)return false;goNow();try{await db.collection("log").doc(newId()).set({...data,who:myName(),uid:me||"",t:Date.now()});autoJoin();return true}catch(e){return false}}
 /* ===== 차례 표시: state/turn {names:[], join:[], mode:"pc"|"all"|"gm", t} ===== */
 let turn=null,party=[];
 function renderTurn(){
@@ -982,6 +1060,8 @@ import("./config.js").then(async({firebaseConfig})=>{
   {let uL=null,uG=null;feedSub=()=>{if(uL)uL();if(uG)uG();
    uL=D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(LIM.log)),s=>{logs=Object.values(s.val()||{});renderFeed()});
    uG=D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(LIM.gm)),s=>{gms=Object.values(s.val()||{});renderFeed();mergeArts(gms)})};feedSub()}
+  histLoad=()=>Promise.all(["log","gm"].map(src=>D.get(R(src)).then(s=>Object.values(s.val()||{}).map(x=>({...x,src}))))).then(a=>a.flat());
+  D.onValue(R("days"),s=>{daysNet=Object.values(s.val()||{}).filter(d=>d&&num(d.t)&&d.label).map(d=>({t:num(d.t),label:String(d.label),title:String(d.title||""),part:String(d.part||"")})).sort((a,b)=>a.t-b.t);if(back)calcDays(),paintDays();else renderFeed()});
   artLoad=()=>D.get(R("gm")).then(s=>Object.values(s.val()||{}));if(view==="art")fetchArts();
   D.onValue(R("state/turn"),s=>{turn=s.val();if(turn&&turn.mode!=="gm")lastTurn=turn;renderTurn()});
   D.onValue(D.query(R("ask"),D.orderByChild("t"),D.limitToLast(40)),s=>{asks=Object.values(s.val()||{}).sort((a,b)=>num(a.t)-num(b.t));renderAsks()});
