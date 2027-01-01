@@ -275,6 +275,15 @@ main.lay3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 body.laying .col{min-height:160px;outline:2px dashed var(--gold);outline-offset:6px;border-radius:10px;align-content:start}
 .laygrip{display:none}
 body.laying [data-box]>.laygrip{display:flex;align-items:center;gap:8px;margin:-6px -6px 10px;padding:6px 10px;border-radius:8px;background:var(--gold);color:#2a1d12;font:700 14px "NEXON Lv1 Gothic",sans-serif;cursor:grab;touch-action:none;user-select:none}
+.noti{position:fixed;right:16px;bottom:16px;z-index:60;width:min(330px,calc(100vw - 32px));display:grid;grid-template-columns:1fr auto;background:#f6ecd6;color:#2a1d12;border:1px solid #5a3b22;border-left:6px solid var(--red);border-radius:10px;box-shadow:0 10px 30px #0008;text-align:left;animation:notiIn .3s ease-out}
+.noti[hidden],.noti [hidden]{display:none}
+.noti button{background:none;border:0;color:inherit;cursor:pointer;font:400 14px/1.45 "NEXON Lv1 Gothic",sans-serif}
+.noti .ng{text-align:left;padding:12px 4px 12px 14px}.noti .ng b{display:block;font:700 17px/1.35 "Maplestory",sans-serif}.noti .ng span{color:#6b5640}
+.noti .nx{width:44px;height:44px;font-size:16px}
+.noti .np{grid-column:1/-1;border-top:1px solid #cdb892;padding:10px 14px;text-align:left;font-weight:700;color:#1f4a36}
+.noti button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px;border-radius:8px}
+.notilive{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes notiIn{from{transform:translateY(16px);opacity:0}}@media(prefers-reduced-motion:reduce){.noti{animation:none}}
 .laybar{display:none;position:sticky;top:0;z-index:20;margin:0 max(3vw,16px) 8px;padding:8px 12px;border-radius:10px;background:var(--gold);color:#2a1d12;gap:8px;flex-wrap:wrap;align-items:center;font:600 14px "NEXON Lv1 Gothic",sans-serif}
 body.laying .laybar{display:flex}
 .laybar button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #2a1d12;background:#fff8e6;color:#2a1d12;font:600 13px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
@@ -289,6 +298,7 @@ body.laying .laybar{display:flex}
   <span id="conn">연결 중…</span>
   <span class="bgm"><button class="tbtn" id="bgmB" aria-pressed="false" title="배경 음악 켜기/끄기">♪ BGM 꺼짐</button><input id="bgmV" type="range" min="0" max="100" value="50" aria-label="BGM 음량"><span class="soft" id="bgmM"></span><button class="tbtn" id="myB" title="내 기기에 있는 음악 파일(mp3 여러 개 또는 zip)을 BGM으로 씁니다. 파일은 이 기기 브라우저에만 저장됩니다.">🎵 음악 파일</button><button class="tbtn" id="myX" hidden title="음악 파일을 지우고 기본 합성 BGM으로 돌아갑니다">합성음으로</button><input type="file" id="myF" accept="audio/*,.mp3,.ogg,.m4a,.zip" multiple hidden></span>
   <button class="tbtn" id="layB" aria-pressed="false" title="화면의 상자들을 끌어서 원하는 칸, 원하는 순서로 옮깁니다. 이 기기에만 저장됩니다.">✥ 배치 바꾸기</button>
+  <button class="tbtn" id="notiB" aria-pressed="false" title="다른 창이나 탭을 보고 있을 때 새 서술이 올라오면 PC 알림으로 알려 줍니다. 이 기기에만 저장됩니다." hidden>🔕 PC 알림 꺼짐</button>
   <button class="tbtn" id="showOpts" aria-pressed="false" title="GM 서술 끝의 선택지 예시를 보이거나 숨깁니다">선택지 예시 숨김</button>
   <div class="turnbox"><p id="turn" aria-live="polite"><span class="dot"></span><span id="turnT">차례 정보를 기다리는 중입니다</span></p><button class="tbtn" id="turnEdit" aria-expanded="false">차례 바꾸기</button></div>
   <div class="turnpick" id="turnPick" hidden></div>
@@ -634,6 +644,7 @@ const fmtGM=t=>{const out=[];let rn=null,op=null;
 $("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)return;e.stopPropagation();const sp=b.closest(".jd");const k=sp.dataset.jk;
  if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
  const tmp=document.createElement("div");tmp.innerHTML=jdLine(k);sp.replaceWith(tmp.firstChild)},true);
+let notiCb=()=>{};
 let gmSeen=null,typ=null,newT=null;const TYPE_MS=28,TYPE_N=2;
 const reduceMo=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function typeStep(){if(!typ)return;typ.n=Math.min(typ.full.length,typ.n+TYPE_N);const li=$("feed").querySelector(`li[data-gt="${typ.t}"]`);
@@ -712,6 +723,7 @@ function renderFeed(){
  const gts=gms.map(x=>num(x.t));let fresh=null;
  if(gmSeen===null)gmSeen=new Set(gts);
  else{const top=Math.max(0,...gmSeen);for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);if(k>top)fresh=x}}}
+ if(fresh)notiCb(num(fresh.t));
  /* 지난 일차를 돌아보는 중이면 화면은 그대로 두고, 새 서술이 왔다는 표시만 켬 */
  if(back){if(fresh){newT=num(fresh.t);back.fresh=true}paintDays();return}
  if(fresh){newT=num(fresh.t);if(typ)clearTimeout(typ.h);typ=reduceMo?null:{t:newT,full:String(fresh.text||""),n:0}}
@@ -957,6 +969,10 @@ import("./gm.js?v=12").then(m=>m.setupGM({
  submitAct:async()=>{const t=$("actT").value.trim();if(!t)return;const ok=await post({kind:"act",text:t.slice(0,2000)});if(ok)$("actT").value=""},
  setTurn:v=>setTurn(v)
 })).catch(e=>console.error(e));
+/* ===== 새 서술 알림: 오른쪽 아래 팝업 + PC 알림 ===== */
+import("./notify.js?v=1").then(m=>{notiCb=m.setupNotify({goTo:t=>{
+ if($("artBox").open)$("artBox").close();document.querySelectorAll(".ov.open").forEach(closeOv);
+ if(back)goNow();const f=$("feed"),li=f.querySelector(`li[data-gt="${t}"]`);if(li)f.scrollTop=li.offsetTop-4;f.scrollIntoView({block:"center",behavior:reduceMo?"auto":"smooth"})}})}).catch(e=>console.error(e));
 /* ===== GM 자유소통: ask/{id} {q,who,uid,t,a,at} ===== */
 let asks=[];
 function renderAsks(){const L=$("askL");if(!asks.length){L.innerHTML='<li class="soft">아직 질문이 없습니다.</li>';$("askN").textContent="";return}
