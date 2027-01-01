@@ -74,6 +74,16 @@ main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;pad
 .artth button:hover{opacity:1}.artth button[aria-current=true]{opacity:1;outline:3px solid var(--red)}
 .artth img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
 #tA .new{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--red);vertical-align:middle}#tA .new[hidden]{display:none}
+.jbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.jbar[hidden]{display:none}
+.jbar button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:none;color:var(--soft);font:700 14px "NEXON Lv1 Gothic",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.jbar button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.jbar i{width:12px;height:4px;border-radius:2px;display:inline-block}
+.jpin{cursor:pointer}.jpin:focus{outline:none}.jpin:focus-visible .jhit{stroke:#fff;stroke-width:2}.jmove .jpin{cursor:move}
+#jBox{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px);padding:18px 18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);overflow:auto}
+#jBox::backdrop{background:#0d0906b0}
+#jBox h2{margin:0 52px 4px 0}#jBox .x{position:sticky;float:right;top:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:800 18px "NEXON Lv1 Gothic",sans-serif;cursor:pointer}
+#jBox article{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}#jBox h3{margin:0 0 4px;font-size:16px}#jBox h3 span{color:var(--soft);font-weight:400;font-size:14px;margin-right:8px}#jBox article p{margin:0;line-height:1.6}
+#jBox .pic{display:block;width:100%;margin-top:10px;padding:0;border:0;background:none;cursor:zoom-in}#jBox .pic img{display:block;width:100%;border-radius:8px}
 #artBox{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0d0906;color:#f3ead6}
 #artBox::backdrop{background:#0d0906}
 #artBox[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
@@ -317,6 +327,13 @@ body.laying .laybar{display:flex}
         <div class="artst"><div class="bgi" id="artBg"></div><button class="big" id="artBig" type="button" title="누르면 화면 가득 보기"></button><p class="none" id="artNone"></p><button class="artnav pv" id="artPv" type="button" aria-label="이전 그림">‹</button><button class="artnav nx" id="artNx" type="button" aria-label="다음 그림">›</button></div>
         <div class="artth" id="artTh" role="group" aria-label="일러스트 목록"></div>
       </div>
+      <div class="jbar" id="jBar" role="group" aria-label="지도에 보일 것" hidden>
+        <button type="button" data-j="past"><i style="background:#2f9e5b"></i><i style="background:#d9541e"></i><i style="background:#8a4fd8"></i>지나온 길</button>
+        <button type="button" data-j="goal"><i style="background:#f2b632"></i>다음 목적지</button>
+        <button type="button" data-j="pins">📍 이야기 핀</button>
+        <button type="button" id="jMv" aria-pressed="false" title="켜 두면 핀을 끌어서 옮길 수 있습니다. 길도 따라 움직입니다.">✥ 핀 옮기기</button>
+      </div>
+      <p class="soft" id="jLeg" style="margin-top:6px" hidden></p>
       <p class="soft" id="mapHint" style="margin-top:6px">휠로 확대·축소, 빈 곳을 끌어 이동, 두 번 클릭하면 전체 보기</p>
       <h2 class="scene-t" id="st"></h2>
       <p class="soft" id="sd"></p>
@@ -402,6 +419,7 @@ body.laying .laybar{display:flex}
     </form>
   </details>
 </section>
+<dialog id="jBox" aria-labelledby="jBoxT"></dialog>
 <dialog id="artBox" aria-label="일러스트 크게 보기"><img id="artBoxI" alt=""><p id="artBoxC"></p><button class="x" id="artBoxX" type="button" aria-label="닫기">✕</button><button class="artnav pv" id="artBoxPv" type="button" aria-label="이전 그림">‹</button><button class="artnav nx" id="artBoxNx" type="button" aria-label="다음 그림">›</button></dialog>
 <div class="ov" id="ovGuide" role="dialog" aria-modal="true" aria-label="캐릭터 메이킹 가이드"><div class="ovp"><div class="ovh"><h2>캐릭터 메이킹 가이드</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="gbody"></div></div></div>
 <div class="ov" id="ovDays" role="dialog" aria-modal="true" aria-label="일차별 서술"><div class="ovp"><div class="ovh"><h2>일차별 서술</h2><button class="x" data-close="1" aria-label="닫기">×</button></div><div class="daylist" id="dayList"></div></div></div>
@@ -538,6 +556,34 @@ function token(t,i){const n=String(t.n||"?");const w=Math.max(44,n.length*13+18)
 const tokK=()=>`scale(${vb[2]/800})`;
 function mapPin(t,i){const n=String(t.n||"?");const w=n.length*9+8;return `<g class="tok" data-i="${i}" transform="translate(${num(t.x)} ${num(t.y)})" style="cursor:grab"><g class="tokz" transform="${tokK()}"><circle r="10" fill="transparent"/><circle r="4" fill="${col(t.c)}" stroke="#fff" stroke-width="1.5"/><rect x="${-w/2}" y="-20" width="${w}" height="13" rx="6.5" fill="${col(t.c)}" stroke="#fff" stroke-width="1"/><text y="-10.3" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${esc(n)}</text></g></g>`}
 
+/* ===== 전도 위의 여정: rooms/{방}/journey =====
+   places/{id} {n,x,y,pin,goal,approx,t,ev:{id:{o,d,n,t,img}}}  자리. pin=이야기 핀, goal=금빛 목적지. 둘 다 없으면 길만 지나는 자리
+   legs/{id} {o,s:1|2|3(기),a,b,via:[[x,y]],plan}  a 자리에서 b 자리로 가는 길. plan:true면 금빛 점선(예상 길) */
+const JC={1:"#2f9e5b",2:"#d9541e",3:"#8a4fd8"};
+let jr={places:{},legs:{}},jMove=false,jDown=null,jOn={past:true,goal:true,pins:true};
+try{jOn={...jOn,...JSON.parse(localStorage.getItem("gm13-jr")||"{}")}}catch(_){}
+const jVals=o=>Object.entries(o||{}).filter(([,v])=>v&&typeof v==="object");
+const jSave=()=>{try{localStorage.setItem("gm13-jr",JSON.stringify(jOn))}catch(_){}};
+/* 여러 점을 부드럽게 잇는 곡선 */
+function jPath(P){let d=`M${P[0][0]} ${P[0][1]}`;for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],c=P[i+1],e=P[i+2]||c,f=n=>n.toFixed(1);d+=`C${f(b[0]+(c[0]-a[0])/6)} ${f(b[1]+(c[1]-a[1])/6)} ${f(c[0]-(e[0]-b[0])/6)} ${f(c[1]-(e[1]-b[1])/6)} ${c[0]} ${c[1]}`}return d}
+function jLines(){const L=jVals(jr.legs).map(([,l])=>l).sort((a,b)=>num(a.o)-num(b.o));
+ return L.map(l=>{const a=(jr.places||{})[l.a],b=(jr.places||{})[l.b];if(!a||!b||!jOn[l.plan?"goal":"past"])return "";
+  const d=jPath([a,...jVals(l.via).map(([,v])=>({x:v[0],y:v[1]})),b].map(p=>[num(p.x),num(p.y)]));const c=l.plan?"#ffc933":JC[num(l.s)]||JC[3];
+  const at=`d="${d}" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"`;
+  return l.plan?`<path ${at} stroke="#2a1d12" stroke-width="5" stroke-dasharray="1 9"/><path ${at} stroke="${c}" stroke-width="3" stroke-dasharray="1 9"/>`:`<path ${at} stroke="#fff" stroke-opacity=".85" stroke-width="5"/><path ${at} stroke="${c}" stroke-width="3"/>`}).join("")}
+function jPins(){return jVals(jr.places).filter(([,p])=>p.goal?jOn.goal:p.pin&&jOn.pins).map(([id,p])=>{const n=String(p.n||"?"),w=n.length*8+8;
+  const mark=p.goal?`<circle r="11" fill="none" stroke="#2a1d12" stroke-width="4"/><circle r="11" fill="none" stroke="#ffc933" stroke-width="2.4"/><circle class="jhit" r="15" fill="transparent"/>`:`<path d="M0 0C-2-4-5.5-6-5.5-10A5.5 5.5 0 1 1 5.5-10C5.5-6 2-4 0 0Z" fill="#fff6df" stroke="#2a1d12" stroke-width="1.3"/><circle cy="-10" r="2.3" fill="#b3261e"/><circle class="jhit" cy="-8" r="11" fill="transparent"/>`;
+  return `<g class="jpin" data-p="${esc(id)}" tabindex="0" role="button" aria-label="${esc(n)}" transform="translate(${num(p.x)} ${num(p.y)})"><title>${esc(n)}</title><g class="tokz" transform="${tokK()}">${mark}<g class="jname" ${vb[2]>450?'display="none"':""}><rect x="${-w/2}" y="${p.goal?15:3}" width="${w}" height="13" rx="3" fill="#fff6df" stroke="#2a1d12" stroke-width=".7"/><text y="${p.goal?24.4:12.4}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#2a1d12">${esc(n)}</text></g></g></g>`}).join("")}
+function jBarDraw(isE){const has=isE&&jVals(jr.places).length>0;$("jBar").hidden=!has;$("jLeg").hidden=!has;if(!has)return;
+ for(const b of $("jBar").querySelectorAll("[data-j]"))b.setAttribute("aria-pressed",!!jOn[b.dataset.j]);$("jMv").setAttribute("aria-pressed",jMove);svg.classList.toggle("jmove",jMove);
+ $("jLeg").textContent=jMove?"핀을 끌어서 옮기세요. 다 옮기면 '핀 옮기기'를 다시 눌러 끄세요.":"초록 1기 · 주황 2기 · 보라 3기 · 금빛 점선은 예상 길. 핀을 누르면 그곳의 이야기가 열립니다."}
+$("jBar").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.j){jOn[b.dataset.j]=!jOn[b.dataset.j];jSave()}else{jMove=!jMove;if(jMove)jOn.pins=true}draw()};
+function jOpen(id){const p=(jr.places||{})[id];if(!p)return;const ev=jVals(p.ev).map(([,v])=>v).sort((a,b)=>num(a.o)-num(b.o));
+ $("jBox").innerHTML=`<button class="x" type="button" aria-label="닫기">✕</button><h2 id="jBoxT">${esc(p.n)}</h2>${p.t?`<p class="soft">${esc(p.t)}</p>`:""}${p.approx?`<p class="soft">공식 지도에 없는 곳이라 이야기에 맞춰 대략 잡은 자리입니다.</p>`:""}`+ev.map(v=>`<article><h3><span>${esc(v.d)}</span>${esc(v.n)}</h3><p>${esc(v.t)}</p>${IMGOK.test(v.img||"")?`<button class="pic" type="button" data-u="${esc(v.img)}" aria-label="그림 크게 보기"><img src="${esc(v.img)}" alt="${esc(v.n)}" loading="lazy"></button>`:""}</article>`).join("");
+ if(!$("jBox").open)$("jBox").showModal();$("jBox").scrollTop=0}
+$("jBox").onclick=async e=>{if(e.target===$("jBox")||e.target.closest(".x")){$("jBox").close();return}
+ const b=e.target.closest(".pic");if(!b)return;const u=b.dataset.u,f=()=>arts.find(a=>a.u===u);if(!f()&&artLoad)try{mergeArts(await artLoad());artAll="done"}catch(_){}if(f())openArt(f().k)};
+
 /* ===== 일러스트 탭: gm/{id}의 img·cap, img2·cap2를 시간순으로 모아 보여 줌 =====
    GM 서술에 그림을 붙이면 저절로 들어옵니다. state/view {view:"art"} 로 모두의 화면을 이 탭으로 돌릴 수 있습니다. */
 /* 저장소 안 그림 경로만 허용: "art/scenes/파일.jpg" */
@@ -589,10 +635,10 @@ let db=null,me=null,mapUrl="",mapOverlay=false;
 let vb=[0,0,800,518],vbView=null,pan=null;
 function draw(){
  const isA=view==="art";$("fig").hidden=isA;$("mapHint").hidden=isA;$("art").hidden=!isA;$("tA").setAttribute("aria-pressed",isA);
- if(isA){$("tE").setAttribute("aria-pressed",false);$("tS").setAttribute("aria-pressed",false);$("enW").style.display="none";drawArt();return}
- const isE=view==="empire";const s=isE?emp:scene;
+ if(isA){$("tE").setAttribute("aria-pressed",false);$("tS").setAttribute("aria-pressed",false);$("enW").style.display="none";jBarDraw(false);drawArt();return}
+ const isE=view==="empire";const s=isE?emp:scene;jBarDraw(isE);
  $("fig").classList.toggle("scene",!isE);const base=isE?[0,0,800,518]:[0,0,800,480];if(vbView!==view){vb=[...base];vbView=view}svg.setAttribute("viewBox",vb.join(" "));
- svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(isE?mapPin:token).join("");
+ svg.innerHTML=(isE?empire()+jLines()+jPins():sceneSvg(scene))+(s.tokens||[]).map(isE?mapPin:token).join("");
  $("fig").style.background=!isE&&scene.sketch?(skC(scene.bg)||skBg(scene.sketch)||""):"";
  $("st").textContent=s.title||"";$("sd").textContent=s.desc||"";$("enW").style.display=isE&&mapOverlay?"":"none";
  $("tE").setAttribute("aria-pressed",isE);$("tS").setAttribute("aria-pressed",!isE);
@@ -602,12 +648,12 @@ draw();
 let drag=null;
 function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
 const baseVB=()=>view==="empire"?[0,0,800,518]:[0,0,800,480];
-function setVB(x,y,w){const B=baseVB();w=Math.max(B[2]/6,Math.min(B[2],w));const h=w*B[3]/B[2];x=Math.max(0,Math.min(B[2]-w,x));y=Math.max(0,Math.min(B[3]-h,y));vb=[x,y,w,h];svg.setAttribute("viewBox",vb.join(" "));svg.querySelectorAll(".tokz").forEach(g=>g.setAttribute("transform",tokK()))}
+function setVB(x,y,w){const B=baseVB();w=Math.max(B[2]/6,Math.min(B[2],w));const h=w*B[3]/B[2];x=Math.max(0,Math.min(B[2]-w,x));y=Math.max(0,Math.min(B[3]-h,y));vb=[x,y,w,h];svg.setAttribute("viewBox",vb.join(" "));svg.querySelectorAll(".tokz").forEach(g=>g.setAttribute("transform",tokK()));svg.querySelectorAll(".jname").forEach(g=>vb[2]>450?g.setAttribute("display","none"):g.removeAttribute("display"))}
 function zoomAt(px,py,f){const w=vb[2]*f;const k=Math.max(baseVB()[2]/6,Math.min(baseVB()[2],w))/vb[2];setVB(px-(px-vb[0])*k,py-(py-vb[1])*k,vb[2]*k)}
 svg.addEventListener("wheel",e=>{e.preventDefault();const p=pt(e);zoomAt(p.x,p.y,e.deltaY<0?0.85:1/0.85)},{passive:false});
 $("zIn").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,0.75);$("zOut").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,1/0.75);
 $("zRs").onclick=()=>{const B=baseVB();setVB(0,0,B[2])};svg.addEventListener("dblclick",()=>$("zRs").onclick());
-svg.addEventListener("pointerdown",e=>{if(!e.target.closest(".tok")){pan={x:e.clientX,y:e.clientY,v:[...vb]};svg.setPointerCapture(e.pointerId);svg.style.cursor="grabbing"}});
+svg.addEventListener("pointerdown",e=>{if(!e.target.closest(".tok")&&!(jMove&&e.target.closest(".jpin"))){pan={x:e.clientX,y:e.clientY,v:[...vb]};svg.setPointerCapture(e.pointerId);svg.style.cursor="grabbing"}});
 svg.addEventListener("pointermove",e=>{if(!pan)return;const r=svg.getBoundingClientRect();const sc=Math.max(pan.v[2]/r.width,pan.v[3]/r.height);setVB(pan.v[0]-(e.clientX-pan.x)*sc,pan.v[1]-(e.clientY-pan.y)*sc,pan.v[2])});
 svg.addEventListener("pointerup",()=>{if(pan){pan=null;svg.style.cursor=""}});
 svg.addEventListener("pointerdown",e=>{const g=e.target.closest(".tok");if(!g)return;const s=view==="empire"?emp:scene;const t=(s.tokens||[])[+g.dataset.i];if(!t)return;drag={g,t:{...t},i:+g.dataset.i,v:view};svg.setPointerCapture(e.pointerId)});
@@ -615,6 +661,15 @@ svg.addEventListener("pointermove",e=>{if(!drag)return;const p=pt(e);drag.t.x=Ma
 svg.addEventListener("pointerup",()=>{if(!drag)return;const d=drag;drag=null;const s=d.v==="empire"?emp:scene;const toks=(s.tokens||[]).map((t,i)=>i===d.i?d.t:t);
  if(d.v==="empire")emp={...emp,tokens:toks};else scene={...scene,tokens:toks};
  if(db)db.doc(d.v==="empire"?"state/empire":"state/scene").set({...(d.v==="empire"?emp:scene),tokens:toks}).catch(()=>{})});
+
+/* 핀: 누르면 이야기, 옮기기를 켜면 끌어서 옮김 */
+svg.addEventListener("pointerdown",e=>{const g=e.target.closest(".jpin");jDown=g&&e.isPrimary?{g,id:g.dataset.p,x:e.clientX,y:e.clientY,to:null}:null;if(jDown&&jMove)svg.setPointerCapture(e.pointerId)});
+svg.addEventListener("pointermove",e=>{if(!jDown||!jMove)return;const p=pt(e);jDown.to=[Math.round(Math.max(4,Math.min(796,p.x))),Math.round(Math.max(4,Math.min(514,p.y)))];jDown.g.setAttribute("transform",`translate(${jDown.to.join(" ")})`)});
+svg.addEventListener("pointercancel",()=>{jDown=null});
+svg.addEventListener("pointerup",e=>{const d=jDown;jDown=null;if(!d)return;
+ if(jMove){const p=(jr.places||{})[d.id];if(d.to&&p){p.x=d.to[0];p.y=d.to[1];draw();if(db){db.doc("journey/places/"+d.id+"/x").set(p.x).catch(()=>{});db.doc("journey/places/"+d.id+"/y").set(p.y).catch(()=>{})}}}
+ else if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)jOpen(d.id)});
+svg.addEventListener("keydown",e=>{const g=e.target.closest(".jpin");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();jOpen(g.dataset.p)}});
 
 /* ===== 기록 ===== */
 let logs=[],gms=[];
@@ -1076,6 +1131,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(D.ref(rt,".info/connected"),s=>{conn.textContent=s.val()?"함께 연결됨":"연결 끊김, 다시 잇는 중"});
   D.onValue(R("state/scene"),s=>{if(s.exists()){scene={tokens:[],...s.val()};draw()}});
   D.onValue(R("state/empire"),s=>{if(s.exists()){emp={...emp,...s.val()};draw()}});
+  D.onValue(R("journey"),s=>{const v=s.val()||{};jr={places:v.places||{},legs:v.legs||{}};draw()});
   D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){if(v.view==="art")showArts(true);else{view=v.view==="scene"?"scene":"empire";draw()}}});
   D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay===true;draw()});
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
