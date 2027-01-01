@@ -453,6 +453,7 @@ const LEG=[["용 제국",757,20,80,36,15],["대마도사",770,60],["투장",770,
 const ST={land:["#e6d6ad","#2a1d12"],sea:["#24506a","#eef3f4"],wood:["#55602f","#f6eed8"],red:["#d9735f","#fff4ea"]};
 function empire(){
  let h=`${mapUrl?`<image href="${mapUrl}" x="0" y="0" width="800" height="518" preserveAspectRatio="none"/>`:`<rect width="800" height="518" fill="#e9d9b4"/><text x="400" y="259" text-anchor="middle" font-family="Maplestory" font-size="22" fill="#6b5640">전도를 불러오는 중입니다</text>`}`;
+ if(mapUrl)h+=`<g id="hdG">${hdImg()}</g>`;
  if(mapOverlay&&!$("showEn").checked){
   h+=KO.map(([n,x,y,w,hh,k,r,fs])=>{const[bg,fg]=ST[k];return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" rx="3" fill="${bg}" opacity=".93"/><text y="${fs*.36}" text-anchor="middle" font-family="Maplestory" font-weight="700" font-size="${fs}" fill="${fg}">${esc(n)}</text></g>`}).join("");
   h+=LEG.map(([n,x,y,w=58,hh=12,fs])=>`<rect x="${x-w/2+2}" y="${y-hh/2}" width="${w}" height="${hh}" fill="#e8d4b3"/><text x="${x-w/2+4}" y="${y+3}" font-size="${fs||8}" font-weight="700" fill="#2a1d12" font-family="NEXON Lv1 Gothic">${esc(n)}</text>`).join("");
@@ -647,9 +648,19 @@ $("tE").onclick=()=>{view="empire";draw()};$("tS").onclick=()=>{view="scene";dra
 draw();
 let drag=null;
 function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+const ZMAX=12;
+/* 크게 확대하면 보이는 조각만 원본 해상도(5000px)로 불러옴: rooms/{방}/map/hd/{칸_줄}, 4칸 x 3줄 */
+let hdGet=null,hdT=0;const hd={};
+const hdImg=()=>Object.entries(hd).filter(([,u])=>u&&u!=="busy").map(([k,u])=>{const[c,r]=k.split("_").map(Number);return `<image href="${u}" x="${c*200}" y="${r*518/3}" width="200.3" height="${518/3+.3}" preserveAspectRatio="none"/>`}).join("");
+function hdLoad(){if(!hdGet||view!=="empire"||!mapUrl||svg.getBoundingClientRect().width*(devicePixelRatio||1)/vb[2]<3.3)return;
+ const c1=Math.min(3,Math.floor((vb[0]+vb[2])/200)),r1=Math.min(2,Math.floor((vb[1]+vb[3])/(518/3)));
+ for(let c=Math.floor(vb[0]/200);c<=c1;c++)for(let r=Math.floor(vb[1]/(518/3));r<=r1;r++){const k=c+"_"+r;if(k in hd)continue;hd[k]="busy";
+  hdGet(k).then(v=>{if(typeof v!=="string"||!/^[A-Za-z0-9+\/=]+$/.test(v)){hd[k]="";return}
+   hd[k]=URL.createObjectURL(new Blob([Uint8Array.from(atob(v),x=>x.charCodeAt(0))],{type:"image/jpeg"}));const g=svg.querySelector("#hdG");if(g)g.innerHTML=hdImg()}).catch(()=>{delete hd[k]})}}
+const hdSoon=()=>{clearTimeout(hdT);hdT=setTimeout(hdLoad,250)};
 const baseVB=()=>view==="empire"?[0,0,800,518]:[0,0,800,480];
-function setVB(x,y,w){const B=baseVB();w=Math.max(B[2]/6,Math.min(B[2],w));const h=w*B[3]/B[2];x=Math.max(0,Math.min(B[2]-w,x));y=Math.max(0,Math.min(B[3]-h,y));vb=[x,y,w,h];svg.setAttribute("viewBox",vb.join(" "));svg.querySelectorAll(".tokz").forEach(g=>g.setAttribute("transform",tokK()));svg.querySelectorAll(".jname").forEach(g=>vb[2]>450?g.setAttribute("display","none"):g.removeAttribute("display"))}
-function zoomAt(px,py,f){const w=vb[2]*f;const k=Math.max(baseVB()[2]/6,Math.min(baseVB()[2],w))/vb[2];setVB(px-(px-vb[0])*k,py-(py-vb[1])*k,vb[2]*k)}
+function setVB(x,y,w){const B=baseVB();w=Math.max(B[2]/ZMAX,Math.min(B[2],w));const h=w*B[3]/B[2];x=Math.max(0,Math.min(B[2]-w,x));y=Math.max(0,Math.min(B[3]-h,y));vb=[x,y,w,h];svg.setAttribute("viewBox",vb.join(" "));svg.querySelectorAll(".tokz").forEach(g=>g.setAttribute("transform",tokK()));svg.querySelectorAll(".jname").forEach(g=>vb[2]>450?g.setAttribute("display","none"):g.removeAttribute("display"));hdSoon()}
+function zoomAt(px,py,f){const w=vb[2]*f;const k=Math.max(baseVB()[2]/ZMAX,Math.min(baseVB()[2],w))/vb[2];setVB(px-(px-vb[0])*k,py-(py-vb[1])*k,vb[2]*k)}
 svg.addEventListener("wheel",e=>{e.preventDefault();const p=pt(e);zoomAt(p.x,p.y,e.deltaY<0?0.85:1/0.85)},{passive:false});
 $("zIn").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,0.75);$("zOut").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,1/0.75);
 $("zRs").onclick=()=>{const B=baseVB();setVB(0,0,B[2])};svg.addEventListener("dblclick",()=>$("zRs").onclick());
@@ -1133,6 +1144,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("state/empire"),s=>{if(s.exists()){emp={...emp,...s.val()};draw()}});
   D.onValue(R("journey"),s=>{const v=s.val()||{};jr={places:v.places||{},legs:v.legs||{}};draw()});
   D.onValue(R("state/view"),s=>{const v=s.val();if(v&&v.view){if(v.view==="art")showArts(true);else{view=v.view==="scene"?"scene":"empire";draw()}}});
+  hdGet=k=>D.get(R("map/hd/"+k)).then(s=>s.val());
   D.onValue(R("map/meta"),s=>{const v=s.val()||{};mapOverlay=v.overlay===true;draw()});
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
   {let uL=null,uG=null;feedSub=()=>{if(uL)uL();if(uG)uG();
