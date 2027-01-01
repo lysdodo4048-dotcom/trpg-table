@@ -19,13 +19,25 @@ export function setupNotify({ goTo }) {
   document.body.append(live, box);
   const [go, close, ask] = box.children;
 
+  // 탭 제목 표시: PC 알림이 막혀 있어도 다른 탭에서 새 서술이 온 것을 알 수 있게 함
+  const title0 = document.title;
+  const mark = v => { document.title = v ? "🔴 새 서술! · " + title0 : title0 };
+  // 알림을 켠 동안 Web Lock을 쥐고 있어, 브라우저가 뒤에 있는 탭을 재워 알림이 끊기는 일을 줄임
+  let unlock = null;
+  const keepAwake = on => {
+    if (!navigator.locks || on === !!unlock) return;
+    if (!on) { unlock(); unlock = null; return }
+    const held = new Promise(res => { unlock = res });
+    navigator.locks.request("gm13-noti-" + Math.random().toString(36).slice(2), () => held).catch(() => {});
+  };
+
   const hide = () => { clearTimeout(timer); box.hidden = true; if (sys) { sys.close(); sys = null } };
   // 보고 있을 때만 시간을 재서, 자리를 비운 사이에 팝업이 사라지지 않게 함
-  const arm = () => { clearTimeout(timer); if (!box.hidden && watching()) timer = setTimeout(hide, STAY) };
+  const arm = () => { clearTimeout(timer); if (watching()) mark(false); if (!box.hidden && watching()) timer = setTimeout(hide, STAY) };
   const show = (title, text, t) => {
     target = t;
     go.children[0].textContent = title; go.children[1].textContent = text;
-    ask.hidden = !(t && can && !off && Notification.permission === "default");
+    ask.hidden = !(t && can && !off && Notification.permission !== "granted");
     (art.open ? art : document.body).append(box); // 그림 크게 보기 중에도 그 위에 보이게
     box.hidden = true; void box.offsetWidth; box.hidden = false;
     live.textContent = title; arm();
@@ -33,13 +45,15 @@ export function setupNotify({ goTo }) {
   const open = () => { const t = target; hide(); if (t) goTo(t) };
   const sysShow = (title, body) => {
     try {
-      if (sys) sys.close();
-      const n = sys = new Notification(title, { body, tag: "gm13-story", renotify: true });
+      // 같은 tag로 덮어쓰면 윈도우가 조용히 바꿔치기할 수 있어, 매번 새 알림을 띄우고 앞 알림을 지움
+      const old = sys, n = sys = new Notification(title, { body, tag: "gm13-" + Date.now() });
+      if (old) old.close();
       n.onclick = () => { window.focus(); open(); n.close() };
     } catch (e) { console.error(e) }
   };
 
   const paint = () => {
+    keepAwake(sysOn());
     btn.hidden = !can;
     btn.setAttribute("aria-pressed", sysOn());
     btn.textContent = sysOn() ? "🔔 PC 알림 켜짐" : "🔕 PC 알림 꺼짐";
@@ -72,6 +86,7 @@ export function setupNotify({ goTo }) {
   return t => {
     const away = !watching();
     show(TITLE, "누르면 서술로 이동합니다.", t);
+    if (away) mark(true);
     if (away && sysOn()) sysShow(TITLE, "누르면 게임 테이블로 돌아갑니다.");
   };
 }

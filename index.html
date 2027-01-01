@@ -972,7 +972,7 @@ import("./gm.js?v=12").then(m=>m.setupGM({
  setTurn:v=>setTurn(v)
 })).catch(e=>console.error(e));
 /* ===== 새 서술 알림: 오른쪽 아래 팝업 + PC 알림 ===== */
-import("./notify.js?v=2").then(m=>{notiCb=m.setupNotify({goTo:t=>{
+import("./notify.js?v=3").then(m=>{notiCb=m.setupNotify({goTo:t=>{
  if($("artBox").open)$("artBox").close();document.querySelectorAll(".ov.open").forEach(closeOv);
  if(back)goNow();const f=$("feed"),li=f.querySelector(`li[data-gt="${t}"]`);if(li)f.scrollTop=li.offsetTop-4;f.scrollIntoView({block:"center",behavior:reduceMo?"auto":"smooth"})}})}).catch(e=>console.error(e));
 /* ===== GM 자유소통: ask/{id} {q,who,uid,t,a,at} ===== */
