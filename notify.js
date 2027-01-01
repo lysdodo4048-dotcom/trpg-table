@@ -47,10 +47,15 @@ export function setupNotify({ goTo }) {
   const setOff = v => { off = v; try { localStorage.setItem(KEY, v ? "0" : "1") } catch (_) {} paint() };
   const turnOn = async () => {
     setOff(false);
-    if (Notification.permission === "default") await Notification.requestPermission();
+    if (Notification.permission === "default") {
+      // 브라우저가 물음 창을 작게 숨겨 띄우는 경우가 있어, 어디를 눌러야 하는지 먼저 알려 줌
+      show("알림을 허용해 주세요", "주소창 쪽에 뜬 물음에서 '허용'을 눌러 주세요. 안 보이면 주소창의 종 모양이나 왼쪽 아이콘을 눌러 보세요.");
+      await Notification.requestPermission();
+    }
     paint();
     if (sysOn()) { show("PC 알림을 켰습니다", "다른 창을 보고 있을 때 새 서술이 오면 알려 드립니다."); sysShow("PC 알림을 켰습니다", "새 서술이 오면 이렇게 알려 드립니다.") }
-    else if (Notification.permission === "denied") show("브라우저가 알림을 막고 있습니다", "주소창 왼쪽 아이콘을 눌러 알림을 '허용'으로 바꿔 주세요.");
+    else if (Notification.permission === "default") show("아직 허용되지 않았습니다", "위쪽 'PC 알림' 버튼을 다시 누르고 '허용'을 골라 주세요.");
+    else show("브라우저가 알림을 막고 있습니다", "주소창 왼쪽 아이콘을 눌러 알림을 '허용'으로 바꿔 주세요.");
   };
   btn.onclick = () => sysOn() ? setOff(true) : turnOn();
   ask.onclick = turnOn;

@@ -645,6 +645,7 @@ $("feed").addEventListener("click",e=>{const b=e.target.closest(".jx");if(!b)ret
  if(jdOpen.has(k))jdOpen.delete(k);else jdOpen.add(k);
  const tmp=document.createElement("div");tmp.innerHTML=jdLine(k);sp.replaceWith(tmp.firstChild)},true);
 let notiCb=()=>{};
+let gmLoaded=false;
 let gmSeen=null,typ=null,newT=null;const TYPE_MS=28,TYPE_N=2;
 const reduceMo=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function typeStep(){if(!typ)return;typ.n=Math.min(typ.full.length,typ.n+TYPE_N);const li=$("feed").querySelector(`li[data-gt="${typ.t}"]`);
@@ -716,12 +717,13 @@ $("dayPick").onclick=()=>{let part=null;$("dayList").innerHTML=days.map((d,i)=>{
 $("dayList").addEventListener("click",e=>{const b=e.target.closest("[data-di]");if(!b)return;closeOv($("ovDays"));goDay(+b.dataset.di)});
 function renderFeed(){
  const all=allNow();
- if(!all.length)return;
+ if(!all.length){if(gmLoaded&&gmSeen===null)gmSeen=new Set();return}
  calcDays();
  moreDone=logs.length<LIM.log&&gms.length<LIM.gm;
  const f0=$("feed"),atBot=f0.scrollHeight-f0.scrollTop-f0.clientHeight<40,fromBot=f0.scrollHeight-f0.scrollTop;
  const gts=gms.map(x=>num(x.t));let fresh=null;
- if(gmSeen===null)gmSeen=new Set(gts);
+ /* 서술을 처음 다 받기 전(행동 기록이 먼저 온 때)에는 기준을 잡지 않음: 예전 서술을 새 서술로 착각하지 않게 */
+ if(!gmLoaded);else if(gmSeen===null)gmSeen=new Set(gts);
  else{const top=Math.max(0,...gmSeen);for(const x of gms.slice().sort((a,b)=>num(a.t)-num(b.t))){const k=num(x.t);if(!gmSeen.has(k)){gmSeen.add(k);if(k>top)fresh=x}}}
  if(fresh)notiCb(num(fresh.t));
  /* 지난 일차를 돌아보는 중이면 화면은 그대로 두고, 새 서술이 왔다는 표시만 켬 */
@@ -970,7 +972,7 @@ import("./gm.js?v=12").then(m=>m.setupGM({
  setTurn:v=>setTurn(v)
 })).catch(e=>console.error(e));
 /* ===== 새 서술 알림: 오른쪽 아래 팝업 + PC 알림 ===== */
-import("./notify.js?v=1").then(m=>{notiCb=m.setupNotify({goTo:t=>{
+import("./notify.js?v=2").then(m=>{notiCb=m.setupNotify({goTo:t=>{
  if($("artBox").open)$("artBox").close();document.querySelectorAll(".ov.open").forEach(closeOv);
  if(back)goNow();const f=$("feed"),li=f.querySelector(`li[data-gt="${t}"]`);if(li)f.scrollTop=li.offsetTop-4;f.scrollIntoView({block:"center",behavior:reduceMo?"auto":"smooth"})}})}).catch(e=>console.error(e));
 /* ===== GM 자유소통: ask/{id} {q,who,uid,t,a,at} ===== */
@@ -1075,7 +1077,7 @@ import("./config.js").then(async({firebaseConfig})=>{
   D.onValue(R("map/empire"),s=>{const v=s.val();if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)){mapUrl=v;draw()}});
   {let uL=null,uG=null;feedSub=()=>{if(uL)uL();if(uG)uG();
    uL=D.onValue(D.query(R("log"),D.orderByChild("t"),D.limitToLast(LIM.log)),s=>{logs=Object.values(s.val()||{});renderFeed()});
-   uG=D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(LIM.gm)),s=>{gms=Object.values(s.val()||{});renderFeed();mergeArts(gms)})};feedSub()}
+   uG=D.onValue(D.query(R("gm"),D.orderByChild("t"),D.limitToLast(LIM.gm)),s=>{gms=Object.values(s.val()||{});gmLoaded=true;renderFeed();mergeArts(gms)})};feedSub()}
   histLoad=()=>Promise.all(["log","gm"].map(src=>D.get(R(src)).then(s=>Object.values(s.val()||{}).map(x=>({...x,src}))))).then(a=>a.flat());
   D.onValue(R("days"),s=>{daysNet=Object.values(s.val()||{}).filter(d=>d&&num(d.t)&&d.label).map(d=>({t:num(d.t),label:String(d.label),title:String(d.title||""),part:String(d.part||"")})).sort((a,b)=>a.t-b.t);if(back)calcDays(),paintDays();else renderFeed()});
   artLoad=()=>D.get(R("gm")).then(s=>Object.values(s.val()||{}));if(view==="art")fetchArts();
