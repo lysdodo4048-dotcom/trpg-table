@@ -534,6 +534,10 @@ function sceneSvg(s){
  return h+`<rect width="800" height="480" fill="url(#vg)" pointer-events="none"/>`}
 function token(t,i){const n=String(t.n||"?");const w=Math.max(44,n.length*13+18);return `<g class="tok" data-i="${i}" transform="translate(${num(t.x)} ${num(t.y)})" style="cursor:grab"><ellipse cx="0" cy="16" rx="${w/2-4}" ry="5" fill="#0003"/><rect x="${-w/2}" y="-14" width="${w}" height="28" rx="14" fill="${col(t.c)}" stroke="#fff" stroke-width="2"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">${esc(n)}</text></g>`}
 
+/* 전도용 작은 표시: 점이 실제 위치, 이름은 그 위에 작게. 확대해도 화면에서 같은 크기라 지도를 덜 가립니다. */
+const tokK=()=>`scale(${vb[2]/800})`;
+function mapPin(t,i){const n=String(t.n||"?");const w=n.length*9+8;return `<g class="tok" data-i="${i}" transform="translate(${num(t.x)} ${num(t.y)})" style="cursor:grab"><g class="tokz" transform="${tokK()}"><circle r="10" fill="transparent"/><circle r="4" fill="${col(t.c)}" stroke="#fff" stroke-width="1.5"/><rect x="${-w/2}" y="-20" width="${w}" height="13" rx="6.5" fill="${col(t.c)}" stroke="#fff" stroke-width="1"/><text y="-10.3" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${esc(n)}</text></g></g>`}
+
 /* ===== 일러스트 탭: gm/{id}의 img·cap, img2·cap2를 시간순으로 모아 보여 줌 =====
    GM 서술에 그림을 붙이면 저절로 들어옵니다. state/view {view:"art"} 로 모두의 화면을 이 탭으로 돌릴 수 있습니다. */
 /* 저장소 안 그림 경로만 허용: "art/scenes/파일.jpg" */
@@ -588,7 +592,7 @@ function draw(){
  if(isA){$("tE").setAttribute("aria-pressed",false);$("tS").setAttribute("aria-pressed",false);$("enW").style.display="none";drawArt();return}
  const isE=view==="empire";const s=isE?emp:scene;
  $("fig").classList.toggle("scene",!isE);const base=isE?[0,0,800,518]:[0,0,800,480];if(vbView!==view){vb=[...base];vbView=view}svg.setAttribute("viewBox",vb.join(" "));
- svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(token).join("");
+ svg.innerHTML=(isE?empire():sceneSvg(scene))+(s.tokens||[]).map(isE?mapPin:token).join("");
  $("fig").style.background=!isE&&scene.sketch?(skC(scene.bg)||skBg(scene.sketch)||""):"";
  $("st").textContent=s.title||"";$("sd").textContent=s.desc||"";$("enW").style.display=isE&&mapOverlay?"":"none";
  $("tE").setAttribute("aria-pressed",isE);$("tS").setAttribute("aria-pressed",!isE);
@@ -598,7 +602,7 @@ draw();
 let drag=null;
 function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
 const baseVB=()=>view==="empire"?[0,0,800,518]:[0,0,800,480];
-function setVB(x,y,w){const B=baseVB();w=Math.max(B[2]/6,Math.min(B[2],w));const h=w*B[3]/B[2];x=Math.max(0,Math.min(B[2]-w,x));y=Math.max(0,Math.min(B[3]-h,y));vb=[x,y,w,h];svg.setAttribute("viewBox",vb.join(" "))}
+function setVB(x,y,w){const B=baseVB();w=Math.max(B[2]/6,Math.min(B[2],w));const h=w*B[3]/B[2];x=Math.max(0,Math.min(B[2]-w,x));y=Math.max(0,Math.min(B[3]-h,y));vb=[x,y,w,h];svg.setAttribute("viewBox",vb.join(" "));svg.querySelectorAll(".tokz").forEach(g=>g.setAttribute("transform",tokK()))}
 function zoomAt(px,py,f){const w=vb[2]*f;const k=Math.max(baseVB()[2]/6,Math.min(baseVB()[2],w))/vb[2];setVB(px-(px-vb[0])*k,py-(py-vb[1])*k,vb[2]*k)}
 svg.addEventListener("wheel",e=>{e.preventDefault();const p=pt(e);zoomAt(p.x,p.y,e.deltaY<0?0.85:1/0.85)},{passive:false});
 $("zIn").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,0.75);$("zOut").onclick=()=>zoomAt(vb[0]+vb[2]/2,vb[1]+vb[3]/2,1/0.75);
